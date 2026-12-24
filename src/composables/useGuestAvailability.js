@@ -7,16 +7,17 @@ import { generateSlots } from '@/lib/availability'
 import { windowFor } from '@/lib/hours'
 import { seatsTaken, upcomingSessions } from '@/lib/sessions'
 import { inZone, nowInZone } from '@/lib/zone'
+import { t } from '@/i18n'
 
 /** How far ahead a guest can look, and how far the busy lookup reaches. */
 export const SEARCH_DAYS = 28
 
 /** In the order a day is lived: a late night comes after the evening, not before the morning. */
 export const PERIODS = [
-  { key: 'am', label: 'صباحاً', test: (h) => h >= 4 && h < 12 },
-  { key: 'noon', label: 'ظهراً', test: (h) => h >= 12 && h < 17 },
-  { key: 'pm', label: 'مساءً', test: (h) => h >= 17 },
-  { key: 'late', label: 'بعد منتصف الليل', test: (h) => h < 4 },
+  { key: 'am', label: t('booking.periods.am'), test: (h) => h >= 4 && h < 12 },
+  { key: 'noon', label: t('booking.periods.noon'), test: (h) => h >= 12 && h < 17 },
+  { key: 'pm', label: t('booking.periods.pm'), test: (h) => h >= 17 },
+  { key: 'late', label: t('booking.periods.late'), test: (h) => h < 4 },
 ]
 
 /** Slots split into morning / afternoon / evening, empty periods dropped. */

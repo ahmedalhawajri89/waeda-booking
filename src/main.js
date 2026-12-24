@@ -23,6 +23,9 @@ import '@fontsource/alexandria/latin-700.css'
 
 import './assets/main.css'
 import { initRepository } from './data/repository'
+import { applyDocument } from './i18n'
+
+applyDocument()
 
 const app = createApp(App)
 

@@ -1,14 +1,15 @@
 <script setup>
 import BaseButton from './BaseButton.vue'
 import BaseModal from './BaseModal.vue'
+import { t } from '@/i18n'
 
 /** Confirmation always names the object being acted on — never "Are you sure?". */
 defineProps({
   open: { type: Boolean, required: true },
   title: { type: String, required: true },
   message: { type: String, required: true },
-  confirmLabel: { type: String, required: false, default: 'تأكيد' },
-  cancelLabel: { type: String, required: false, default: 'تراجع' },
+  confirmLabel: { type: String, required: false, default: () => t('ui.confirm') },
+  cancelLabel: { type: String, required: false, default: () => t('ui.cancel') },
   tone: { type: String, required: false, default: 'danger' },
 })
 

@@ -4,6 +4,7 @@ import { Shield, ShieldAlert, ShieldCheck } from 'lucide-vue-next'
 import { TIER } from '@/lib/guard'
 import BaseTooltip from '@/components/ui/BaseTooltip.vue'
 import { notableFactors } from '@/lib/risk'
+import { t } from '@/i18n'
 
 /**
  * A booking's no-show risk: tier, probability and — on hover or focus — the
@@ -40,7 +41,7 @@ const TONE = {
       class="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-sm)] border font-semibold whitespace-nowrap"
       :class="[TONE[meta.tone], size === 'sm' ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-1 text-xs']"
       tabindex="0"
-      :aria-label="`احتمال الغياب ${percent} — ${meta.label}${why ? `: ${why}` : ''}`"
+      :aria-label="`${t('guard.risk.badgeAria', { percent, label: meta.label })}${why ? `: ${why}` : ''}`"
     >
       <component :is="icon" :class="size === 'sm' ? 'h-3 w-3' : 'h-3.5 w-3.5'" aria-hidden="true" />
       <span>{{ meta.short }}</span>

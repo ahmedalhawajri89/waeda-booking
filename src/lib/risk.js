@@ -1,3 +1,5 @@
+import { t, tm } from '@/i18n'
+
 /**
  * No-show risk, learned from the business's own history and explained in words.
  *
@@ -30,7 +32,8 @@ const BUCKET_PRIOR = 25
 /** Same, for one customer's own record. */
 const CUSTOMER_PRIOR = 4
 
-const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+const DAYS = tm('settings.weekdays')
+const NAME = tm('guard.risk.names')
 
 const logit = (p) => Math.log(p / (1 - p))
 const sigmoid = (x) => 1 / (1 + Math.exp(-x))
@@ -60,53 +63,49 @@ function leadHours(b) {
 const FEATURES = [
   {
     key: 'lead',
-    name: 'مهلة الحجز',
+    name: NAME.lead,
     bucket: (b) => {
       const h = leadHours(b)
       return h >= 14 * 24 ? 'long' : h >= 72 ? 'mid' : 'short'
     },
-    label: {
-      long: 'حُجز قبل أكثر من أسبوعين',
-      mid: 'حُجز قبل عدة أيام',
-      short: 'حُجز قبل وقت قصير',
-    },
+    label: { ...tm('guard.risk.lead') },
   },
   {
     key: 'channel',
-    name: 'قناة الحجز',
+    name: NAME.channel,
     bucket: (b) => b.channel,
-    label: { online: 'حجز من الموقع', phone: 'حجز هاتفي', walk_in: 'حضور مباشر' },
+    label: { ...tm('guard.risk.channel') },
   },
   {
     key: 'prepaid',
-    name: 'الدفع المسبق',
+    name: NAME.prepaid,
     bucket: (b, ctx) => (wasPrepaid(b, ctx.now) ? 'yes' : 'no'),
-    label: { yes: 'دفع مسبقاً', no: 'لم يدفع شيئاً مسبقاً' },
+    label: { ...tm('guard.risk.prepaid') },
   },
   {
     key: 'weekday',
-    name: 'اليوم',
+    name: NAME.weekday,
     // Seven buckets split the evidence seven ways, so chance alone makes one
     // day look bad. It has to clear a much higher bar before it counts.
     prior: 120,
     bucket: (b) => String(new Date(b.startAt).getDay()),
-    label: Object.fromEntries(DAYS.map((d, i) => [String(i), `موعد يوم ${d}`])),
+    label: Object.fromEntries(DAYS.map((d, i) => [String(i), t('guard.risk.weekday', { day: d })])),
   },
   {
     key: 'daypart',
-    name: 'وقت الموعد',
+    name: NAME.daypart,
     prior: 60,
     bucket: (b) => {
       const h = new Date(b.startAt).getHours()
       return h < 11 ? 'morning' : h < 15 ? 'midday' : 'evening'
     },
-    label: { morning: 'موعد صباحي', midday: 'موعد الظهيرة', evening: 'موعد مسائي' },
+    label: { ...tm('guard.risk.daypart') },
   },
   {
     key: 'visit',
-    name: 'أول زيارة',
+    name: NAME.visit,
     bucket: (b, ctx) => (ctx.priorVisits === 0 ? 'first' : 'returning'),
-    label: { first: 'أول زيارة له', returning: 'عميل سبق أن زار' },
+    label: { ...tm('guard.risk.visit') },
   },
 ]
 
@@ -188,8 +187,8 @@ export function buildRiskModel(bookings, now = Date.now()) {
         key: 'history',
         label:
           record.missed === 0
-            ? `حضر كل مواعيده السابقة (${record.n})`
-            : `غاب ${record.missed} من ${record.n} مواعيد سابقة`,
+            ? t('guard.risk.attendedAll', { n: record.n })
+            : t('guard.risk.missed', { missed: record.missed, n: record.n }),
         delta: logit(base) - logit(overall),
       })
     }
@@ -203,7 +202,7 @@ export function buildRiskModel(bookings, now = Date.now()) {
     // Not learned: a customer who answered "yes, I'm coming" has told us
     // directly what the model can only estimate. Weighted firmly down.
     if ((b.history ?? []).some((e) => e.type === 'customer_confirmed')) {
-      factors.push({ key: 'confirmed', label: 'أكّد حضوره بنفسه', delta: -1.6 })
+      factors.push({ key: 'confirmed', label: t('guard.risk.confirmed'), delta: -1.6 })
     }
 
     const total =

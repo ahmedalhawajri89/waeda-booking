@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, onMounted, ref } from 'vue'
 import { digitsOnly } from '@/lib/digits'
+import { t } from '@/i18n'
 
 /**
  * Four boxes for a four-digit code. Typing moves forward, Backspace moves
@@ -69,7 +70,7 @@ onMounted(() => boxes.value[0]?.focus())
       inputmode="numeric"
       :autocomplete="i === 0 ? 'one-time-code' : 'off'"
       maxlength="4"
-      :aria-label="`الرقم ${i + 1} من الرمز`"
+      :aria-label="t('booking.code.digit', { n: i + 1 })"
       class="bg-surface text-fg h-14 w-12 rounded-[var(--radius-md)] border text-center text-2xl font-bold transition-colors outline-none focus:ring-2"
       :class="
         invalid

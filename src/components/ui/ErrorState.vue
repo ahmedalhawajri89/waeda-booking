@@ -1,6 +1,7 @@
 <script setup>
 import { AlertTriangle, RotateCcw } from 'lucide-vue-next'
 import BaseButton from './BaseButton.vue'
+import { t } from '@/i18n'
 
 /**
  * Companion to EmptyState. Empty means "nothing here yet"; this means "we
@@ -8,13 +9,13 @@ import BaseButton from './BaseButton.vue'
  * with no way forward is the worst version of a failure.
  */
 defineProps({
-  title: { type: String, required: false, default: 'تعذّر تحميل البيانات' },
+  title: { type: String, required: false, default: () => t('ui.errorTitle') },
   message: {
     type: String,
     required: false,
-    default: 'حدث خطأ أثناء جلب البيانات. تحقّق من اتصالك ثم أعد المحاولة.',
+    default: () => t('ui.errorMessage'),
   },
-  retryLabel: { type: String, required: false, default: 'إعادة المحاولة' },
+  retryLabel: { type: String, required: false, default: () => t('ui.retry') },
 })
 
 defineEmits(['retry'])

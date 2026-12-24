@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Compass } from 'lucide-vue-next'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { useRoute, useRouter } from 'vue-router'
+import { t } from '@/i18n'
 
 const router = useRouter()
 const route = useRoute()
@@ -23,16 +24,18 @@ const store = computed(() => route.path.match(/^\/b\/([^/]+)/)?.[1] ?? null)
       >
         <Compass class="h-6 w-6" aria-hidden="true" />
       </div>
-      <h1 class="text-fg mb-2 text-xl font-bold">الصفحة غير موجودة</h1>
+      <h1 class="text-fg mb-2 text-xl font-bold">{{ t('booking.notFound.title') }}</h1>
       <p class="text-fg-muted mb-6 text-sm leading-relaxed">
-        الرابط الذي فتحته غير صحيح أو تم نقل الصفحة. تأكد من العنوان أو عد إلى البداية.
+        {{ t('booking.notFound.body') }}
       </p>
       <div class="flex justify-center gap-2">
-        <BaseButton @click="router.back()">رجوع</BaseButton>
+        <BaseButton @click="router.back()">{{ t('booking.back') }}</BaseButton>
         <BaseButton v-if="store" variant="primary" @click="router.push(`/b/${store}`)">
-          صفحة الحجز
+          {{ t('booking.notFound.bookingPage') }}
         </BaseButton>
-        <BaseButton v-else variant="primary" @click="router.push('/')">الصفحة الرئيسية</BaseButton>
+        <BaseButton v-else variant="primary" @click="router.push('/')">{{
+          t('booking.notFound.home')
+        }}</BaseButton>
       </div>
     </div>
   </div>

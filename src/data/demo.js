@@ -1,4 +1,5 @@
 import { BadgeCheck, CalendarCheck, MousePointerClick } from 'lucide-vue-next'
+import { L } from '@/i18n'
 
 /**
  * Presentation-only fixtures for the marketing page.
@@ -24,30 +25,42 @@ import { BadgeCheck, CalendarCheck, MousePointerClick } from 'lucide-vue-next'
 
 /** Hero artifact: a clinic day. */
 export const heroDay = {
-  title: 'عيادة النخيل',
-  room: 'غرفة 1',
+  title: L('عيادة النخيل', 'Al Nakheel Clinic'),
+  room: L('غرفة 1', 'Room 1'),
   openMin: 9 * 60,
   closeMin: 18 * 60,
   blocks: [
-    { name: 'ريم الدوسري', service: 'استشارة أولى', startMin: 9 * 60, durMin: 40, tone: 'success' },
     {
-      name: 'بدر الشمري',
-      service: 'متابعة دورية',
+      name: L('ريم الدوسري', 'Reem Al-Dosari'),
+      service: L('استشارة أولى', 'First consultation'),
+      startMin: 9 * 60,
+      durMin: 40,
+      tone: 'success',
+    },
+    {
+      name: L('بدر الشمري', 'Bader Al-Shammari'),
+      service: L('متابعة دورية', 'Routine follow-up'),
       startMin: 10 * 60 + 20,
       durMin: 60,
       tone: 'success',
     },
     {
-      name: 'لمياء الغامدي',
-      service: 'استشارة أولى',
+      name: L('لمياء الغامدي', 'Lamia Al-Ghamdi'),
+      service: L('استشارة أولى', 'First consultation'),
       startMin: 11 * 60 + 40,
       durMin: 40,
       tone: 'info',
     },
-    { name: 'طارق المالكي', service: 'فحص شامل', startMin: 14 * 60, durMin: 60, tone: 'info' },
     {
-      name: 'جواهر الزهراني',
-      service: 'متابعة دورية',
+      name: L('طارق المالكي', 'Tariq Al-Malki'),
+      service: L('فحص شامل', 'Full checkup'),
+      startMin: 14 * 60,
+      durMin: 60,
+      tone: 'info',
+    },
+    {
+      name: L('جواهر الزهراني', 'Jawaher Al-Zahrani'),
+      service: L('متابعة دورية', 'Routine follow-up'),
       startMin: 15 * 60 + 20,
       durMin: 40,
       tone: 'warning',
@@ -57,8 +70,8 @@ export const heroDay = {
 
 /** The booking scene 2 reschedules — deliberately aimed at an occupied slot. */
 export const heroConflict = {
-  name: 'منيرة العنزي',
-  service: 'استشارة أولى',
+  name: L('منيرة العنزي', 'Munira Al-Anazi'),
+  service: L('استشارة أولى', 'First consultation'),
   durMin: 40,
   /** Where the operator drops it: straight on top of the 10:20 booking. */
   attemptMin: 10 * 60 + 40,
@@ -67,7 +80,7 @@ export const heroConflict = {
 }
 
 export const heroChannels = [
-  { key: 'online', label: 'الموقع', icon: MousePointerClick },
-  { key: 'phone', label: 'الهاتف', icon: CalendarCheck },
-  { key: 'walk_in', label: 'الاستقبال', icon: BadgeCheck },
+  { key: 'online', label: L('الموقع', 'Website'), icon: MousePointerClick },
+  { key: 'phone', label: L('الهاتف', 'Phone'), icon: CalendarCheck },
+  { key: 'walk_in', label: L('الاستقبال', 'Front desk'), icon: BadgeCheck },
 ]

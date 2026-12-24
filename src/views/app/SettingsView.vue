@@ -38,6 +38,7 @@ import { DURATIONS } from '@/data/businessTemplates'
 import { useSubscriptionStore } from '@/stores/subscription'
 import GuardPolicyForm from '@/components/guard/GuardPolicyForm.vue'
 import { useRoute, useRouter } from 'vue-router'
+import { t, tm } from '@/i18n'
 
 /**
  * The configuration the availability engine reads. This screen used to render
@@ -61,9 +62,9 @@ const router = useRouter()
 function withinSeats(action) {
   const active = resources.filter((r) => r.isActive).length
   if (sub.canAddStaff(active)) return action()
-  toast(`باقتك تسمح بـ${sub.plan.staff} من الفريق`, {
-    description: 'رقِّ اشتراكك لإضافة المزيد، أو عطّل عضواً لا يعمل حالياً.',
-    action: { label: 'الباقات', onClick: () => router.push('/app/settings?tab=plan') },
+  toast(t('settings.seats.limit', { n: sub.plan.staff }), {
+    description: t('settings.seats.hint'),
+    action: { label: t('settings.seats.plans'), onClick: () => router.push('/app/settings?tab=plan') },
   })
 }
 const addStaff = () => withinSeats(() => (editingResource.value = settings.newResource()))
@@ -71,17 +72,17 @@ const toggleStaff = (r) =>
   r.isActive ? settings.toggleResource(r.id) : withinSeats(() => settings.toggleResource(r.id))
 const auth = useAuthStore()
 
-const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+const WEEKDAYS = tm('settings.weekdays')
 
 const TABS = [
-  { value: 'business', label: 'المنشأة', icon: Building2, hint: 'الاسم والعنوان ورابط الحجز' },
-  { value: 'services', label: 'الخدمات', icon: Sparkles, hint: 'ما تقدّمه ومدته وسعره' },
-  { value: 'resources', label: 'الفريق', icon: Users, hint: 'من يقدّم الخدمات' },
-  { value: 'hours', label: 'ساعات العمل', icon: Clock, hint: 'متى تستقبل الحجوزات' },
-  { value: 'guard', label: 'مساعد الحضور', icon: ShieldCheck, hint: 'التذكير وإعادة الملء' },
-  { value: 'plan', label: 'الاشتراك', icon: CreditCard, hint: 'باقتك واستهلاكك' },
-  { value: 'account', label: 'الحساب', icon: UserRound, hint: 'بريدك والبيانات' },
-]
+  { value: 'business', icon: Building2 },
+  { value: 'services', icon: Sparkles },
+  { value: 'resources', icon: Users },
+  { value: 'hours', icon: Clock },
+  { value: 'guard', icon: ShieldCheck },
+  { value: 'plan', icon: CreditCard },
+  { value: 'account', icon: UserRound },
+].map((x) => ({ ...x, ...tm(`settings.tabs.${x.value}`) }))
 // Deep-linkable: the guard screen links straight to its policy.
 const route = useRoute()
 const tab = ref(TABS.some((t) => t.value === route.query.tab) ? route.query.tab : 'business')
@@ -215,7 +216,7 @@ function commitService() {
     name: editing.value.name.trim(),
     category: editing.value.category?.trim() || null,
   })
-  toast.success(isNew.value ? 'أُضيفت الخدمة' : 'حُفظت الخدمة')
+  toast.success(isNew.value ? t('settings.services.added') : t('settings.services.saved'))
   editing.value = null
 }
 
@@ -229,9 +230,9 @@ function toggleResourceOn(row, resourceId) {
 const categories = computed(() => [...new Set(services.map((s) => s.category).filter(Boolean))])
 /** The services list, the way the booking page groups it. */
 const serviceGroups = computed(() =>
-  [...new Set(services.map((s) => s.category || 'بلا تصنيف'))].map((c) => ({
+  [...new Set(services.map((s) => s.category || t('settings.services.uncategorised')))].map((c) => ({
     name: c,
-    items: services.filter((s) => (s.category || 'بلا تصنيف') === c),
+    items: services.filter((s) => (s.category || t('settings.services.uncategorised')) === c),
   })),
 )
 
@@ -249,13 +250,13 @@ const profileDirty = computed(
     profile.value.address !== business.address,
 )
 function commitProfile() {
-  if (profile.value.name.trim().length < 2) return toast.error('اكتب اسم المنشأة')
+  if (profile.value.name.trim().length < 2) return toast.error(t('settings.business.nameMissing'))
   settings.saveBusiness({
     name: profile.value.name.trim(),
     category: profile.value.category.trim(),
     address: profile.value.address.trim(),
   })
-  toast.success('حُفظت بيانات المنشأة، وتظهر الآن في صفحة الحجز')
+  toast.success(t('settings.business.saved'))
 }
 const slug = computed(() => auth.user?.orgSlug || business.slug)
 const bookingUrl = computed(() => `${window.location.origin}/b/${slug.value}`)
@@ -263,9 +264,9 @@ const bookingUrlShort = computed(() => bookingUrl.value.replace(/^https?:[/][/]/
 async function copyLink() {
   try {
     await navigator.clipboard.writeText(bookingUrl.value)
-    toast.success('نُسخ الرابط')
+    toast.success(t('settings.business.copied'))
   } catch {
-    toast.error('تعذّر النسخ')
+    toast.error(t('settings.business.copyFailed'))
   }
 }
 
@@ -286,11 +287,11 @@ function commitHours() {
   // same time twice is not a day at all, and would offer nothing, silently.
   const bad = draftHours.value.find((h) => !h.isClosed && h.close === h.open)
   if (bad) {
-    toast.error(`${WEEKDAYS[bad.weekday]}: وقت الإغلاق لا يساوي وقت الفتح`)
+    toast.error(t('settings.closeEqualsOpen', { day: WEEKDAYS[bad.weekday] }))
     return
   }
   settings.saveHours(draftHours.value.map((h) => ({ ...h })))
-  toast.success('حُفظت ساعات العمل')
+  toast.success(t('settings.hours.saved'))
 }
 
 /* ------------------------------------------------------------- resources */
@@ -304,7 +305,7 @@ function commitResource() {
     name: editingResource.value.name.trim(),
     role: editingResource.value.role?.trim() || null,
   })
-  toast.success('حُفظ')
+  toast.success(t('settings.saved'))
   editingResource.value = null
 }
 
@@ -320,40 +321,40 @@ async function resetData() {
   await customers.load(true)
   startHours()
   startProfile()
-  toast.success('أُعيدت البيانات التجريبية إلى حالتها الأولى')
+  toast.success(t('settings.account.resetDone'))
 }
 </script>
 
 <template>
   <div class="w-full p-4 lg:p-6 2xl:px-8">
     <header class="mb-5">
-      <p class="text-fg-subtle text-sm">كل ما يراه عملاؤك في صفحة الحجز يُضبط من هنا.</p>
+      <p class="text-fg-subtle text-sm">{{ t('settings.intro') }}</p>
     </header>
 
     <div class="mb-4 overflow-x-auto lg:hidden">
-      <BaseTabs v-model="tab" :items="TABS" label="أقسام الإعدادات" size="sm" />
+      <BaseTabs v-model="tab" :items="TABS" :label="t('settings.sectionsLabel')" size="sm" />
     </div>
 
     <div class="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] xl:gap-8">
-      <nav class="hidden lg:block" aria-label="أقسام الإعدادات">
+      <nav class="hidden lg:block" :aria-label="t('settings.sectionsLabel')">
         <ul class="sticky top-20 space-y-0.5">
-          <li v-for="t in TABS" :key="t.value">
+          <li v-for="item in TABS" :key="item.value">
             <button
               type="button"
               class="flex w-full items-start gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-start transition-colors"
-              :class="t.value === tab ? 'bg-surface-sunken' : 'hover:bg-surface-hover'"
-              :aria-current="t.value === tab ? 'page' : undefined"
-              @click="tab = t.value"
+              :class="item.value === tab ? 'bg-surface-sunken' : 'hover:bg-surface-hover'"
+              :aria-current="item.value === tab ? 'page' : undefined"
+              @click="tab = item.value"
             >
               <component
-                :is="t.icon"
+                :is="item.icon"
                 class="mt-0.5 h-4 w-4 shrink-0"
-                :class="t.value === tab ? 'text-fg' : 'text-fg-subtle'"
+                :class="item.value === tab ? 'text-fg' : 'text-fg-subtle'"
                 aria-hidden="true"
               />
               <span>
-                <span class="text-fg block text-sm font-semibold">{{ t.label }}</span>
-                <span class="text-fg-subtle block text-xs">{{ t.hint }}</span>
+                <span class="text-fg block text-sm font-semibold">{{ item.label }}</span>
+                <span class="text-fg-subtle block text-xs">{{ item.hint }}</span>
               </span>
             </button>
           </li>
@@ -367,27 +368,27 @@ async function resetData() {
         <section v-else-if="tab === 'business'" class="space-y-5">
           <div class="surface overflow-hidden">
             <header class="border-border border-b px-4 py-3">
-              <h2 class="text-fg text-sm font-bold">بيانات المنشأة</h2>
+              <h2 class="text-fg text-sm font-bold">{{ t('settings.business.title') }}</h2>
               <p class="text-fg-subtle mt-0.5 text-xs">
-                تظهر لعملائك أعلى صفحة الحجز وفي رسائل التذكير.
+                {{ t('settings.business.lede') }}
               </p>
             </header>
             <div class="grid gap-4 p-4 sm:grid-cols-2">
               <BaseInput
                 v-model="profile.name"
-                label="اسم المنشأة"
+                :label="t('settings.business.name')"
                 required
                 class="sm:col-span-2"
               />
               <BaseInput
                 v-model="profile.category"
-                label="النشاط"
-                placeholder="مثلاً: عيادة جلدية وتجميل"
+                :label="t('settings.business.category')"
+                :placeholder="t('settings.business.categoryPh')"
               />
               <BaseInput
                 v-model="profile.address"
-                label="الحي والمدينة"
-                placeholder="مثلاً: حي الياسمين، الرياض"
+                :label="t('settings.business.address')"
+                :placeholder="t('settings.business.addressPh')"
               />
             </div>
             <footer
@@ -399,23 +400,23 @@ async function resetData() {
                   aria-hidden="true"
                   >{{ initialOf(profile.name) }}</span
                 >
-                <span class="text-fg-subtle text-xs">هكذا يظهر شعار منشأتك المختصر.</span>
+                <span class="text-fg-subtle text-xs">{{ t('settings.business.markHint') }}</span>
               </div>
               <div class="flex gap-2">
-                <BaseButton variant="ghost" :disabled="!profileDirty" @click="startProfile"
-                  >تراجع</BaseButton
-                >
-                <BaseButton variant="primary" :disabled="!profileDirty" @click="commitProfile"
-                  >حفظ</BaseButton
-                >
+                <BaseButton variant="ghost" :disabled="!profileDirty" @click="startProfile">{{
+                  t('settings.undo')
+                }}</BaseButton>
+                <BaseButton variant="primary" :disabled="!profileDirty" @click="commitProfile">{{
+                  t('settings.save')
+                }}</BaseButton>
               </div>
             </footer>
           </div>
 
           <div class="surface p-4">
-            <h2 class="text-fg mb-1 text-sm font-bold">رابط صفحة الحجز</h2>
+            <h2 class="text-fg mb-1 text-sm font-bold">{{ t('settings.business.linkTitle') }}</h2>
             <p class="text-fg-subtle mb-3 text-xs">
-              الرابط ثابت حتى لا تنكسر الروابط التي أرسلتها لعملائك.
+              {{ t('settings.business.linkLede') }}
             </p>
             <div
               class="border-border bg-surface-sunken flex items-center gap-2 rounded-[var(--radius-md)] border p-1.5 ps-3"
@@ -428,7 +429,7 @@ async function resetData() {
                 class="bg-surface text-fg hover:bg-surface-hover flex items-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-sm font-semibold"
                 @click="copyLink"
               >
-                <Copy class="h-4 w-4" aria-hidden="true" /> نسخ
+                <Copy class="h-4 w-4" aria-hidden="true" /> {{ t('settings.business.copy') }}
               </button>
               <a
                 :href="`/b/${slug}`"
@@ -436,7 +437,7 @@ async function resetData() {
                 rel="noopener"
                 class="bg-surface text-fg hover:bg-surface-hover flex items-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-sm font-semibold"
               >
-                <ExternalLink class="h-4 w-4" aria-hidden="true" /> فتح
+                <ExternalLink class="h-4 w-4" aria-hidden="true" /> {{ t('settings.business.open') }}
               </a>
             </div>
           </div>
@@ -446,12 +447,12 @@ async function resetData() {
         <section v-else-if="tab === 'services'" class="surface overflow-hidden">
           <header class="border-border flex items-center justify-between border-b px-4 py-3">
             <div>
-              <h2 class="text-fg text-sm font-bold">الخدمات</h2>
+              <h2 class="text-fg text-sm font-bold">{{ t('settings.services.title') }}</h2>
               <p class="text-fg-subtle mt-0.5 text-xs">
-                المدة والفاصل يحددان الأوقات المتاحة للحجز.
+                {{ t('settings.services.lede') }}
               </p>
             </div>
-            <BaseButton size="sm" :icon="Plus" @click="addService">إضافة</BaseButton>
+            <BaseButton size="sm" :icon="Plus" @click="addService">{{ t('settings.add') }}</BaseButton>
           </header>
 
           <div v-for="g in serviceGroups" :key="g.name">
@@ -487,11 +488,12 @@ async function resetData() {
                       {{ s.name }}
                     </p>
                     <p class="text-fg-subtle text-xs">
-                      {{ duration(s.durationMin) }} · فاصل {{ duration(s.bufferMin) }}
-                      <span v-if="!s.isActive"> · معطّلة</span>
+                      {{ duration(s.durationMin) }} ·
+                      {{ t('settings.services.buffer', { d: duration(s.bufferMin) }) }}
+                      <span v-if="!s.isActive"> · {{ t('settings.services.off') }}</span>
                     </p>
                   </span>
-                  <span class="sr-only">تعديل</span>
+                  <span class="sr-only">{{ t('settings.edit') }}</span>
                   <Pencil
                     class="text-fg-faint group-hover:text-fg h-3.5 w-3.5 shrink-0 transition-colors"
                     aria-hidden="true"
@@ -501,7 +503,7 @@ async function resetData() {
                   {{ money(s.priceMinor) }}
                 </span>
                 <BaseButton size="sm" variant="ghost" @click="settings.toggleService(s.id)">
-                  {{ s.isActive ? 'تعطيل' : 'تفعيل' }}
+                  {{ s.isActive ? t('settings.disable') : t('settings.enable') }}
                 </BaseButton>
               </li>
             </ul>
@@ -512,9 +514,9 @@ async function resetData() {
         <div v-else-if="tab === 'hours'" class="space-y-5">
           <section class="surface overflow-hidden">
             <header class="border-border border-b px-4 py-3">
-              <h2 class="text-fg text-sm font-bold">ساعات العمل</h2>
+              <h2 class="text-fg text-sm font-bold">{{ t('settings.hours.title') }}</h2>
               <p class="text-fg-subtle mt-0.5 text-xs">
-                الأوقات المعروضة للعملاء تُحسب من هنا مباشرةً.
+                {{ t('settings.hours.lede') }}
               </p>
             </header>
 
@@ -528,7 +530,7 @@ async function resetData() {
 
                 <label class="text-fg-muted flex items-center gap-2 text-xs">
                   <input v-model="h.isClosed" type="checkbox" class="accent-primary h-4 w-4" />
-                  مغلق
+                  {{ t('settings.closed') }}
                 </label>
 
                 <!-- The pair stays one unit: a row that wraps between a time and its
@@ -537,7 +539,7 @@ async function resetData() {
                   <input
                     v-model="h.open"
                     type="time"
-                    :aria-label="`فتح ${WEEKDAYS[h.weekday]}`"
+                    :aria-label="t('settings.openAria', { day: WEEKDAYS[h.weekday] })"
                     class="border-border bg-surface text-fg focus:border-primary h-9 min-w-0 rounded-[var(--radius-md)] border px-2 text-sm"
                     dir="ltr"
                   />
@@ -545,7 +547,7 @@ async function resetData() {
                   <input
                     v-model="h.close"
                     type="time"
-                    :aria-label="`إغلاق ${WEEKDAYS[h.weekday]}`"
+                    :aria-label="t('settings.closeAria', { day: WEEKDAYS[h.weekday] })"
                     class="border-border bg-surface text-fg focus:border-primary h-9 min-w-0 rounded-[var(--radius-md)] border px-2 text-sm"
                     dir="ltr"
                   />
@@ -555,17 +557,17 @@ async function resetData() {
                   class="text-fg-subtle basis-full text-end text-xs"
                   data-overnight
                 >
-                  يغلق بعد منتصف الليل، فجر اليوم التالي
+                  {{ t('settings.hours.overnight') }}
                 </p>
               </li>
             </ul>
 
             <footer class="border-border flex items-center justify-end gap-2 border-t px-4 py-3">
-              <BaseButton variant="ghost" :disabled="!hoursDirty" @click="startHours"
-                >تراجع</BaseButton
-              >
+              <BaseButton variant="ghost" :disabled="!hoursDirty" @click="startHours">{{
+                t('settings.undo')
+              }}</BaseButton>
               <BaseButton variant="primary" :disabled="!hoursDirty" @click="commitHours">
-                حفظ ساعات العمل
+                {{ t('settings.hours.save') }}
               </BaseButton>
             </footer>
           </section>
@@ -577,12 +579,12 @@ async function resetData() {
         <section v-else-if="tab === 'resources'" class="surface overflow-hidden">
           <header class="border-border flex items-center justify-between border-b px-4 py-3">
             <div>
-              <h2 class="text-fg text-sm font-bold">الفريق</h2>
+              <h2 class="text-fg text-sm font-bold">{{ t('settings.team.title') }}</h2>
               <p class="text-fg-subtle mt-0.5 text-xs">
-                كل شخص (أو غرفة، أو كرسي) له جدول مستقل، ولا يُحجز مرتين في نفس الوقت.
+                {{ t('settings.team.lede') }}
               </p>
             </div>
-            <BaseButton size="sm" :icon="Plus" @click="addStaff"> إضافة </BaseButton>
+            <BaseButton size="sm" :icon="Plus" @click="addStaff"> {{ t('settings.add') }} </BaseButton>
           </header>
           <ul class="divide-border divide-y">
             <li
@@ -606,18 +608,18 @@ async function resetData() {
                 <span class="min-w-0 flex-1">
                   <span class="text-fg block text-sm font-semibold">{{ r.name }}</span>
                   <span class="text-fg-subtle block text-xs"
-                    >{{ r.kind === 'place' ? 'مكان' : r.role || 'بلا وظيفة'
-                    }}<template v-if="!r.isActive"> · معطّل</template></span
+                    >{{ r.kind === 'place' ? t('settings.team.place') : r.role || t('settings.team.noRole')
+                    }}<template v-if="!r.isActive"> · {{ t('settings.team.off') }}</template></span
                   >
                 </span>
-                <span class="sr-only">تعديل</span>
+                <span class="sr-only">{{ t('settings.edit') }}</span>
                 <Pencil
                   class="text-fg-faint group-hover:text-fg h-3.5 w-3.5 shrink-0 transition-colors"
                   aria-hidden="true"
                 />
               </button>
               <BaseButton size="sm" variant="ghost" @click="toggleStaff(r)">
-                {{ r.isActive ? 'تعطيل' : 'تفعيل' }}
+                {{ r.isActive ? t('settings.disable') : t('settings.enable') }}
               </BaseButton>
             </li>
           </ul>
@@ -629,29 +631,30 @@ async function resetData() {
 
         <!-- -------------------------------------------------------- account -->
         <section v-else class="surface p-4">
-          <h2 class="text-fg text-sm font-bold">الحساب</h2>
-          <p class="text-fg-muted mt-1 text-sm">{{ auth.user?.email ?? 'غير مسجّل' }}</p>
+          <h2 class="text-fg text-sm font-bold">{{ t('settings.account.title') }}</h2>
+          <p class="text-fg-muted mt-1 text-sm">{{ auth.user?.email ?? t('settings.account.signedOut') }}</p>
           <!-- Only on the demo backend. Against a real database this button would
            not reset a browser, it would wipe a business. -->
           <div v-if="isDemoBackend" class="border-border mt-4 border-t pt-4">
             <p class="text-fg-subtle mb-2 text-xs">
-              البيانات محفوظة محلياً في هذا المتصفح. إعادة التعيين تعيد بيانات العرض التجريبية
-              <strong>وإعدادات الخدمات وساعات العمل</strong> إلى حالتها الأولى.
+              {{ t('settings.account.localBefore') }}
+              <strong>{{ t('settings.account.localStrong') }}</strong
+              >{{ t('settings.account.localAfter') }}
             </p>
-            <BaseButton :icon="RotateCcw" @click="confirmReset = true"
-              >إعادة تعيين البيانات</BaseButton
-            >
+            <BaseButton :icon="RotateCcw" @click="confirmReset = true">{{
+              t('settings.account.reset')
+            }}</BaseButton>
             <ConfirmDialog
               :open="confirmReset"
-              title="إعادة تعيين كل البيانات؟"
-              message="ستُحذف كل الحجوزات والعملاء والتعديلات على الخدمات وساعات العمل في هذا المتصفح، وتعود البيانات التجريبية الأولى. لا يمكن التراجع."
-              confirm-label="إعادة التعيين"
+              :title="t('settings.account.resetTitle')"
+              :message="t('settings.account.resetMessage')"
+              :confirm-label="t('settings.account.resetConfirm')"
               @confirm="resetData"
               @cancel="confirmReset = false"
             />
           </div>
           <p v-else class="border-border text-fg-subtle mt-4 border-t pt-4 text-xs">
-            البيانات محفوظة على خادم قاعدة البيانات.
+            {{ t('settings.account.server') }}
           </p>
         </section>
       </div>
@@ -660,41 +663,41 @@ async function resetData() {
     <!-- --------------------------------------------------- service modal -->
     <BaseModal
       :open="editing !== null"
-      :title="isNew ? 'خدمة جديدة' : 'تعديل الخدمة'"
+      :title="isNew ? t('settings.services.newTitle') : t('settings.services.editTitle')"
       size="md"
       :close-on-backdrop="false"
       @close="editing = null"
     >
       <div v-if="editing" class="space-y-4">
-        <BaseInput v-model="editing.name" label="اسم الخدمة" required />
+        <BaseInput v-model="editing.name" :label="t('settings.services.name')" required />
         <div>
           <BaseInput
             v-model="editing.category"
-            label="التصنيف"
+            :label="t('settings.services.category')"
             list="service-categories"
-            placeholder="مثلاً: العناية بالبشرة"
-            hint="الخدمات تُجمّع بالتصنيف في صفحة الحجز."
+            :placeholder="t('settings.services.categoryPh')"
+            :hint="t('settings.services.categoryHint')"
           />
           <datalist id="service-categories">
             <option v-for="c in categories" :key="c" :value="c" />
           </datalist>
         </div>
-        <BaseInput v-model="editing.description" label="الوصف" type="textarea" :rows="2" />
+        <BaseInput v-model="editing.description" :label="t('settings.services.description')" type="textarea" :rows="2" />
 
         <div class="grid gap-4 sm:grid-cols-3">
-          <BaseInput v-model="durationInput" label="المدة (دقيقة)" type="number" required />
+          <BaseInput v-model="durationInput" :label="t('settings.services.duration')" type="number" required />
           <BaseInput
             v-model="bufferInput"
-            label="الفاصل (دقيقة)"
+            :label="t('settings.services.bufferLabel')"
             type="number"
-            hint="وقت التجهيز بعد الموعد"
+            :hint="t('settings.services.bufferHint')"
           />
-          <BaseInput v-model="priceMajor" label="السعر (ر.س)" type="number" />
+          <BaseInput v-model="priceMajor" :label="t('settings.services.price')" type="number" />
         </div>
 
         <!-- lengths the customer chooses, and the evening price -->
         <fieldset>
-          <legend class="text-fg-muted mb-1.5 text-[13px] font-semibold">مدد يختارها العميل</legend>
+          <legend class="text-fg-muted mb-1.5 text-[13px] font-semibold">{{ t('settings.services.lengths') }}</legend>
           <div class="flex flex-wrap gap-2" data-length-options>
             <button
               v-for="d in DURATIONS"
@@ -715,8 +718,7 @@ async function resetData() {
             </button>
           </div>
           <p class="text-fg-subtle mt-1.5 text-xs">
-            السعر أعلاه للمدة الأساسية، والمدد الأطول بنفس النسبة. مثلاً ملعب ساعة ونصف بسعر ساعة
-            ونصف.
+            {{ t('settings.services.lengthsHint') }}
           </p>
         </fieldset>
 
@@ -724,14 +726,14 @@ async function resetData() {
         <div class="border-border rounded-[var(--radius-md)] border p-3" data-group>
           <label class="flex items-center gap-2 text-sm font-semibold">
             <input v-model="groupOn" type="checkbox" class="accent-primary h-4 w-4" />
-            حصة جماعية بعدد مقاعد
+            {{ t('settings.services.group') }}
           </label>
           <p class="text-fg-subtle mt-1 text-xs">
-            مثل دورة أو حصة يوغا: مواعيد ثابتة كل أسبوع، ويحجز كل عميل مقعداً.
+            {{ t('settings.services.groupHint') }}
           </p>
           <div v-if="groupOn" class="mt-3 space-y-3">
-            <BaseInput v-model="capacityInput" label="عدد المقاعد في كل حصة" type="number" />
-            <p class="text-fg-muted text-[13px] font-semibold">المواعيد الأسبوعية</p>
+            <BaseInput v-model="capacityInput" :label="t('settings.services.capacity')" type="number" />
+            <p class="text-fg-muted text-[13px] font-semibold">{{ t('settings.services.weekly') }}</p>
             <ul class="space-y-2">
               <li
                 v-for="(x, i) in editing.sessions"
@@ -741,7 +743,7 @@ async function resetData() {
                 <select
                   v-model.number="x.weekday"
                   class="border-border bg-surface text-fg h-9 rounded-[var(--radius-md)] border px-2 text-sm"
-                  :aria-label="`يوم الحصة ${i + 1}`"
+                  :aria-label="t('settings.services.sessionDay', { n: i + 1 })"
                 >
                   <option v-for="(d, w) in WEEKDAYS" :key="w" :value="w">{{ d }}</option>
                 </select>
@@ -750,12 +752,12 @@ async function resetData() {
                   type="time"
                   class="border-border bg-surface text-fg h-9 rounded-[var(--radius-md)] border px-2 text-sm"
                   dir="ltr"
-                  :aria-label="`وقت الحصة ${i + 1}`"
+                  :aria-label="t('settings.services.sessionTime', { n: i + 1 })"
                 />
                 <select
                   v-model="x.resourceId"
                   class="border-border bg-surface text-fg h-9 min-w-0 flex-1 rounded-[var(--radius-md)] border px-2 text-sm"
-                  :aria-label="`مع من أو أين الحصة ${i + 1}`"
+                  :aria-label="t('settings.services.sessionWho', { n: i + 1 })"
                 >
                   <option
                     v-for="r in resources.filter((r) => editing.resourceIds.includes(r.id))"
@@ -768,7 +770,7 @@ async function resetData() {
                 <button
                   type="button"
                   class="text-fg-subtle hover:text-danger-700 px-1 text-sm"
-                  :aria-label="`حذف الحصة ${i + 1}`"
+                  :aria-label="t('settings.services.sessionRemove', { n: i + 1 })"
                   @click="editing.sessions.splice(i, 1)"
                 >
                   ✕
@@ -776,7 +778,7 @@ async function resetData() {
               </li>
             </ul>
             <BaseButton size="sm" variant="ghost" :icon="Plus" @click="addSession"
-              >أضف موعداً أسبوعياً</BaseButton
+              >{{ t('settings.services.addSession') }}</BaseButton
             >
           </div>
         </div>
@@ -784,39 +786,39 @@ async function resetData() {
         <div class="border-border rounded-[var(--radius-md)] border p-3">
           <label class="flex items-center gap-2 text-sm font-semibold">
             <input v-model="peakOn" type="checkbox" class="accent-primary h-4 w-4" />
-            سعر مختلف في وقت الذروة
+            {{ t('settings.services.peak') }}
           </label>
           <div v-if="peakOn" class="mt-3 grid gap-3 sm:grid-cols-2">
             <label class="block">
-              <span class="text-fg-muted mb-1.5 block text-[13px] font-semibold">من الساعة</span>
+              <span class="text-fg-muted mb-1.5 block text-[13px] font-semibold">{{ t('settings.services.peakFrom') }}</span>
               <input
                 v-model="editing.peakFrom"
                 type="time"
                 class="border-border bg-surface text-fg h-10 w-full rounded-[var(--radius-md)] border px-2 text-sm"
                 dir="ltr"
-                aria-label="بداية الذروة"
+                :aria-label="t('settings.services.peakStart')"
               />
             </label>
-            <BaseInput v-model="peakMajor" label="سعر الذروة (ر.س)" type="number" />
+            <BaseInput v-model="peakMajor" :label="t('settings.services.peakPrice')" type="number" />
           </div>
           <p v-if="peakOn" class="text-fg-subtle mt-2 text-xs">
-            حتى نهاية الدوام، ويشمل ما بعد منتصف الليل.
+            {{ t('settings.services.peakHint') }}
           </p>
         </div>
 
         <BaseSelect
           v-model="editing.iconKey"
-          label="الأيقونة"
+          :label="t('settings.services.icon')"
           :options="SERVICE_ICON_KEYS.map((k) => ({ value: k, label: SERVICE_ICON_LABELS[k] }))"
         />
         <p class="text-fg-subtle -mt-2 flex items-center gap-2 text-xs">
           <component :is="iconFor(editing.iconKey)" class="text-primary-fg h-4 w-4" />
-          معاينة
+          {{ t('settings.services.preview') }}
         </p>
 
         <fieldset>
           <legend class="text-fg-muted mb-1.5 text-[13px] font-semibold">
-            من يقدّم هذه الخدمة
+            {{ t('settings.services.who') }}
             <span class="text-danger-700" aria-hidden="true">*</span>
           </legend>
           <div class="flex flex-wrap gap-2">
@@ -836,15 +838,15 @@ async function resetData() {
             </label>
           </div>
           <p v-if="editing.resourceIds.length === 0" class="text-danger-700 mt-1.5 text-xs">
-            اختر شخصاً واحداً على الأقل، وإلا لن تظهر أي أوقات متاحة لهذه الخدمة.
+            {{ t('settings.services.whoMissing') }}
           </p>
         </fieldset>
       </div>
 
       <template #footer>
-        <BaseButton variant="ghost" @click="editing = null">إلغاء</BaseButton>
+        <BaseButton variant="ghost" @click="editing = null">{{ t('settings.cancel') }}</BaseButton>
         <BaseButton variant="primary" :disabled="!canSaveService" @click="commitService">
-          حفظ
+          {{ t('settings.save') }}
         </BaseButton>
       </template>
     </BaseModal>
@@ -852,18 +854,18 @@ async function resetData() {
     <!-- -------------------------------------------------- resource modal -->
     <BaseModal
       :open="editingResource !== null"
-      title="عضو الفريق"
+      :title="t('settings.team.modalTitle')"
       :close-on-backdrop="false"
       @close="editingResource = null"
     >
       <div v-if="editingResource" class="space-y-4">
         <fieldset>
-          <legend class="text-fg-muted mb-1.5 text-[13px] font-semibold">النوع</legend>
-          <div class="flex gap-2" role="radiogroup" aria-label="النوع">
+          <legend class="text-fg-muted mb-1.5 text-[13px] font-semibold">{{ t('settings.team.kind') }}</legend>
+          <div class="flex gap-2" role="radiogroup" :aria-label="t('settings.team.kind')">
             <button
               v-for="k in [
-                { value: 'person', label: 'شخص' },
-                { value: 'place', label: 'مكان: ملعب، غرفة، قاعة' },
+                { value: 'person', label: t('settings.team.person') },
+                { value: 'place', label: t('settings.team.placeKind') },
               ]"
               :key="k.value"
               type="button"
@@ -883,25 +885,25 @@ async function resetData() {
         </fieldset>
         <BaseInput
           v-model="editingResource.name"
-          label="الاسم"
-          :placeholder="editingResource.kind === 'place' ? 'مثلاً: ملعب 1' : ''"
+          :label="t('settings.name')"
+          :placeholder="editingResource.kind === 'place' ? t('settings.team.placePh') : ''"
           required
         />
         <BaseInput
           v-if="editingResource.kind !== 'place'"
           v-model="editingResource.role"
-          label="الوظيفة"
-          placeholder="مثلاً: أخصائية بشرة"
-          hint="تظهر لعملائك عند اختيار مع من يحجزون."
+          :label="t('settings.team.role')"
+          :placeholder="t('settings.team.rolePh')"
+          :hint="t('settings.team.roleHint')"
         />
         <fieldset v-if="editingResource.kind !== 'place'">
-          <legend class="text-fg-muted mb-1.5 text-[13px] font-semibold">المختص</legend>
-          <div class="flex gap-2" role="radiogroup" aria-label="المختص">
+          <legend class="text-fg-muted mb-1.5 text-[13px] font-semibold">{{ t('settings.team.gender') }}</legend>
+          <div class="flex gap-2" role="radiogroup" :aria-label="t('settings.team.gender')">
             <button
               v-for="g in [
-                { value: 'female', label: 'امرأة' },
-                { value: 'male', label: 'رجل' },
-                { value: null, label: 'لا يُعرض' },
+                { value: 'female', label: t('settings.team.female') },
+                { value: 'male', label: t('settings.team.male') },
+                { value: null, label: t('settings.team.hidden') },
               ]"
               :key="String(g.value)"
               type="button"
@@ -919,18 +921,18 @@ async function resetData() {
             </button>
           </div>
           <p class="text-fg-subtle mt-1.5 text-xs">
-            إن كان في فريقك رجال ونساء، يستطيع العميل اختيار «مختصات» أو «مختصون» عند الحجز.
+            {{ t('settings.team.genderHint') }}
           </p>
         </fieldset>
       </div>
       <template #footer>
-        <BaseButton variant="ghost" @click="editingResource = null">إلغاء</BaseButton>
+        <BaseButton variant="ghost" @click="editingResource = null">{{ t('settings.cancel') }}</BaseButton>
         <BaseButton
           variant="primary"
           :disabled="!editingResource?.name.trim()"
           @click="commitResource"
         >
-          حفظ
+          {{ t('settings.save') }}
         </BaseButton>
       </template>
     </BaseModal>

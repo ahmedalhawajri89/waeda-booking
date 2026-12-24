@@ -3,7 +3,9 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowLeft, Menu, X } from 'lucide-vue-next'
 import AppLogo from '@/components/ui/AppLogo.vue'
+import LangSwitch from '@/components/ui/LangSwitch.vue'
 import { useAuthStore } from '@/stores/auth'
+import { t } from '@/i18n'
 
 /**
  * Marketing chrome: a light bar that sits on the sand and only draws a hairline
@@ -12,11 +14,11 @@ import { useAuthStore } from '@/stores/auth'
  * Below `md` they move into a disclosure menu rather than disappearing.
  */
 const LINKS = [
-  { id: 'sectors', label: 'القطاعات' },
-  { id: 'how-it-works', label: 'كيف يعمل' },
-  { id: 'calculator', label: 'حاسبة الغياب' },
-  { id: 'pricing', label: 'الأسعار' },
-  { id: 'faq', label: 'الأسئلة' },
+  { id: 'sectors', label: t('nav.links.sectors') },
+  { id: 'how-it-works', label: t('nav.links.how') },
+  { id: 'calculator', label: t('nav.links.calculator') },
+  { id: 'pricing', label: t('nav.links.pricing') },
+  { id: 'faq', label: t('nav.links.faq') },
 ]
 
 const open = ref(false)
@@ -78,7 +80,7 @@ onBeforeUnmount(() => {
     ref="nav"
     class="bg-surface/90 sticky top-0 z-50 w-full border-b backdrop-blur-xl transition-[border-color,box-shadow] duration-200"
     :class="scrolled || open ? 'border-border elev-raised' : 'border-transparent'"
-    aria-label="الرئيسية"
+    :aria-label="t('nav.main')"
   >
     <div
       class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
@@ -105,19 +107,22 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="flex items-center gap-1 sm:gap-3">
+        <div class="hidden md:block">
+          <LangSwitch />
+        </div>
         <RouterLink
           :to="auth.isAuthenticated ? '/app' : '/login'"
           class="text-fg-muted hover:text-fg hidden px-2 py-2 text-sm font-medium transition-colors sm:block"
         >
-          {{ auth.isAuthenticated ? 'لوحة التحكم' : 'تسجيل الدخول' }}
+          {{ auth.isAuthenticated ? t('nav.dashboard') : t('nav.login') }}
         </RouterLink>
         <RouterLink
           to="/register"
           class="btn-brand group inline-flex items-center gap-1.5 rounded-[var(--radius-md)] px-4 py-2 text-sm font-semibold"
         >
-          ابدأ مجاناً
+          {{ t('nav.start') }}
           <ArrowLeft
-            class="h-4 w-4 transition-transform group-hover:-translate-x-0.5 ltr:rotate-180"
+            class="h-4 w-4 transition-transform ltr:rotate-180 rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5"
             aria-hidden="true"
           />
         </RouterLink>
@@ -127,7 +132,7 @@ onBeforeUnmount(() => {
           class="text-fg-muted hover:bg-surface-sunken flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] md:hidden"
           :aria-expanded="open"
           aria-controls="mobile-menu"
-          :aria-label="open ? 'إغلاق القائمة' : 'فتح القائمة'"
+          :aria-label="open ? t('nav.closeMenu') : t('nav.openMenu')"
           @click="open = !open"
         >
           <X v-if="open" class="h-5 w-5" />
@@ -152,8 +157,9 @@ onBeforeUnmount(() => {
             :to="auth.isAuthenticated ? '/app' : '/login'"
             class="text-fg hover:bg-surface-sunken block rounded-[var(--radius-md)] px-3 py-2.5 font-medium"
           >
-            {{ auth.isAuthenticated ? 'لوحة التحكم' : 'تسجيل الدخول' }}
+            {{ auth.isAuthenticated ? t('nav.dashboard') : t('nav.login') }}
           </RouterLink>
+          <LangSwitch />
         </div>
       </div>
     </Transition>

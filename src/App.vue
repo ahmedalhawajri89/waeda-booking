@@ -2,6 +2,7 @@
 import { RouterView } from 'vue-router'
 import { Toaster } from 'vue-sonner'
 import { useTheme } from '@/composables/useTheme'
+import { dir } from '@/i18n'
 
 const { effective } = useTheme()
 </script>
@@ -13,6 +14,6 @@ const { effective } = useTheme()
         <component :is="Component" />
       </Transition>
     </RouterView>
-    <Toaster position="top-center" rich-colors :theme="effective" dir="rtl" />
+    <Toaster position="top-center" rich-colors :theme="effective" :dir="dir" />
   </div>
 </template>

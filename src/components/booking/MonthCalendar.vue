@@ -10,7 +10,8 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns'
-import { ar } from 'date-fns/locale'
+import { DATE_LOCALE } from '@/lib/format'
+import { isAr, t, tm } from '@/i18n'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 
 /**
@@ -36,8 +37,8 @@ watch(
 )
 
 const canGoBack = computed(() => month.value > startOfMonth(today))
-const title = computed(() => format(month.value, 'MMMM yyyy', { locale: ar }))
-const WEEKDAYS = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت']
+const title = computed(() => format(month.value, 'MMMM yyyy', { locale: DATE_LOCALE }))
+const WEEKDAYS = tm('booking.days.weekdays')
 
 const cells = computed(() => {
   const first = startOfWeek(month.value, { weekStartsOn: 0 })
@@ -67,7 +68,12 @@ function pick(c) {
 
 /** Arrow keys walk the days; RTL, so left is forward. */
 function onKey(e, c) {
-  const step = { ArrowLeft: 1, ArrowRight: -1, ArrowDown: 7, ArrowUp: -7 }[e.key]
+  const step = {
+    ArrowLeft: isAr ? 1 : -1,
+    ArrowRight: isAr ? -1 : 1,
+    ArrowDown: 7,
+    ArrowUp: -7,
+  }[e.key]
   if (!step) return
   e.preventDefault()
   let d = addDays(c.date, step)
@@ -93,7 +99,7 @@ function onKey(e, c) {
           type="button"
           class="text-fg-muted hover:bg-surface-hover grid h-8 w-8 place-items-center rounded-full disabled:opacity-30"
           :disabled="!canGoBack"
-          aria-label="الشهر السابق"
+          :aria-label="t('booking.days.prevMonth')"
           @click="month = addMonths(month, -1)"
         >
           <ChevronRight class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
@@ -101,7 +107,7 @@ function onKey(e, c) {
         <button
           type="button"
           class="text-fg-muted hover:bg-surface-hover grid h-8 w-8 place-items-center rounded-full"
-          aria-label="الشهر التالي"
+          :aria-label="t('booking.days.nextMonth')"
           @click="month = addMonths(month, 1)"
         >
           <ChevronLeft class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
@@ -113,7 +119,7 @@ function onKey(e, c) {
       <span v-for="w in WEEKDAYS" :key="w" class="py-1">{{ w }}</span>
     </div>
 
-    <div role="radiogroup" aria-label="اختر اليوم" class="grid grid-cols-7 gap-1">
+    <div role="radiogroup" :aria-label="t('booking.days.pickDay')" class="grid grid-cols-7 gap-1">
       <button
         v-for="c in visible"
         :key="c.key"
@@ -121,8 +127,12 @@ function onKey(e, c) {
         role="radio"
         :aria-checked="c.selected"
         :aria-label="
-          format(c.date, 'EEEE d MMMM', { locale: ar }) +
-          (c.full ? '، محجوز بالكامل' : c.free > 0 ? `، ${c.free} وقتاً متاحاً` : '')
+          format(c.date, t('booking.dayPattern'), { locale: DATE_LOCALE }) +
+          (c.full
+            ? t('booking.days.full')
+            : c.free > 0
+              ? t('booking.days.free', { n: c.free })
+              : '')
         "
         :tabindex="c.selected ? 0 : -1"
         :disabled="c.disabled"

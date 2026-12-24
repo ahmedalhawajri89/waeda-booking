@@ -1,4 +1,5 @@
 <script setup>
+import { t } from '@/i18n'
 /**
  * The mark is the brand's own first letter, و, drawn as a geometric stroke:
  * its head is a ring, and inside the ring sits one orange dot — the
@@ -18,7 +19,7 @@ defineProps({
     to="/"
     class="flex items-center gap-2"
     :class="inverse ? 'text-white' : 'text-fg'"
-    aria-label="وعدة، الصفحة الرئيسية"
+    :aria-label="t('ui.logoHome')"
   >
     <svg
       :class="compact ? 'h-8 w-8' : 'h-9 w-9'"
@@ -40,7 +41,7 @@ defineProps({
       class="font-display leading-none font-bold"
       :class="compact ? 'text-[1.35rem]' : 'text-2xl'"
     >
-      وعدة
+      {{ t('ui.brand') }}
     </span>
   </RouterLink>
 </template>

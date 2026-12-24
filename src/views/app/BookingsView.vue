@@ -26,6 +26,7 @@ import { toast } from 'vue-sonner'
 import { clone } from '@/lib/clone'
 import SearchInput from '@/components/ui/SearchInput.vue'
 import { digitsOnly } from '@/lib/digits'
+import { locale, t } from '@/i18n'
 
 const emit = defineEmits(['openBooking'])
 
@@ -55,20 +56,20 @@ const page = ref(1)
 const PAGE_SIZE = 50
 
 const QUICK = [
-  { value: 'upcoming', label: 'القادمة' },
-  { value: 'all', label: 'الكل' },
-  { value: 'today', label: 'اليوم' },
-  { value: 'week', label: 'هذا الأسبوع' },
-  { value: 'pending', label: 'بانتظار التأكيد' },
-  { value: 'unpaid', label: 'غير مدفوع' },
-  { value: 'attention', label: 'يحتاج إجراء' },
+  { value: 'upcoming', label: t('app.bookings.quick.upcoming') },
+  { value: 'all', label: t('app.bookings.quick.all') },
+  { value: 'today', label: t('app.bookings.quick.today') },
+  { value: 'week', label: t('app.bookings.quick.week') },
+  { value: 'pending', label: t('app.bookings.quick.pending') },
+  { value: 'unpaid', label: t('app.bookings.quick.unpaid') },
+  { value: 'attention', label: t('app.bookings.quick.attention') },
 ]
 
 const SORTS = [
-  { value: 'time', label: 'الموعد' },
-  { value: 'customer', label: 'العميل' },
-  { value: 'status', label: 'الحالة' },
-  { value: 'price', label: 'المبلغ' },
+  { value: 'time', label: t('app.bookings.sort.time') },
+  { value: 'customer', label: t('app.bookings.sort.customer') },
+  { value: 'status', label: t('app.bookings.sort.status') },
+  { value: 'price', label: t('app.bookings.sort.price') },
 ]
 
 onMounted(() => {
@@ -161,7 +162,7 @@ const results = computed(() => {
       case 'customer':
         d = (customers.byId(a.customerId)?.name ?? '').localeCompare(
           customers.byId(b.customerId)?.name ?? '',
-          'ar',
+          locale,
         )
         break
       case 'status':
@@ -173,7 +174,7 @@ const results = computed(() => {
       case 'resource':
         d = (store.hydrate(a).resource?.name ?? '').localeCompare(
           store.hydrate(b).resource?.name ?? '',
-          'ar',
+          locale,
         )
         break
       default:
@@ -211,8 +212,8 @@ function clearAll() {
 function quickAction({ id, status: next }) {
   const before = store.byId(id) ? clone(store.byId(id)) : null
   store.setStatus(id, next)
-  toast.success(next === 'confirmed' ? 'تم التأكيد' : 'سُجّل الحضور', {
-    action: { label: 'تراجع', onClick: () => before && store.restore(before) },
+  toast.success(next === 'confirmed' ? t('app.bookings.confirmed') : t('app.bookings.arrived'), {
+    action: { label: t('app.bookings.undo'), onClick: () => before && store.restore(before) },
   })
 }
 
@@ -228,17 +229,17 @@ function toggleSort(key) {
  *  the whole table. What you filtered to is what you meant. */
 function exportCsv() {
   const columns = [
-    { header: 'المرجع', value: (b) => b.reference },
-    { header: 'التاريخ', value: (b) => format(new Date(b.startAt), 'yyyy-MM-dd') },
-    { header: 'من', value: (b) => format(new Date(b.startAt), 'HH:mm') },
-    { header: 'إلى', value: (b) => format(new Date(b.endAt), 'HH:mm') },
-    { header: 'العميل', value: (b) => customers.byId(b.customerId)?.name ?? '' },
-    { header: 'الجوال', value: (b) => customers.byId(b.customerId)?.phone ?? '' },
-    { header: 'الخدمة', value: (b) => serviceById(b.serviceId)?.name ?? '' },
-    { header: 'الحالة', value: (b) => BOOKING_STATUS[b.status].label },
-    { header: 'الدفع', value: (b) => PAYMENT_STATUS[b.paymentStatus].label },
-    { header: 'المبلغ', value: (b) => (b.priceMinor / 100).toFixed(2) },
-    { header: 'ملاحظات', value: (b) => b.notes ?? '' },
+    { header: t('app.bookings.csv.reference'), value: (b) => b.reference },
+    { header: t('app.bookings.csv.date'), value: (b) => format(new Date(b.startAt), 'yyyy-MM-dd') },
+    { header: t('app.bookings.csv.from'), value: (b) => format(new Date(b.startAt), 'HH:mm') },
+    { header: t('app.bookings.csv.to'), value: (b) => format(new Date(b.endAt), 'HH:mm') },
+    { header: t('app.bookings.csv.customer'), value: (b) => customers.byId(b.customerId)?.name ?? '' },
+    { header: t('app.bookings.csv.phone'), value: (b) => customers.byId(b.customerId)?.phone ?? '' },
+    { header: t('app.bookings.csv.service'), value: (b) => serviceById(b.serviceId)?.name ?? '' },
+    { header: t('app.bookings.csv.status'), value: (b) => BOOKING_STATUS[b.status].label },
+    { header: t('app.bookings.csv.payment'), value: (b) => PAYMENT_STATUS[b.paymentStatus].label },
+    { header: t('app.bookings.csv.amount'), value: (b) => (b.priceMinor / 100).toFixed(2) },
+    { header: t('app.bookings.csv.notes'), value: (b) => b.notes ?? '' },
   ]
   downloadCsv(`bookings-${format(new Date(), 'yyyy-MM-dd')}`, results.value, columns)
 }
@@ -248,15 +249,15 @@ function exportCsv() {
   <div class="w-full p-4 lg:p-6 2xl:px-8">
     <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <p class="text-fg-subtle text-sm">كل المواعيد، القادمة والسابقة، مع البحث والتصفية.</p>
+        <p class="text-fg-subtle text-sm">{{ t('app.bookings.intro') }}</p>
       </div>
       <div class="flex items-center gap-3">
         <p class="text-fg-subtle text-sm">
-          <span data-numeric>{{ results.length }}</span> من
+          <span data-numeric>{{ results.length }}</span> {{ t('app.bookings.of') }}
           <span data-numeric>{{ store.items.length }}</span>
         </p>
         <BaseButton size="sm" :icon="Download" :disabled="results.length === 0" @click="exportCsv">
-          تصدير
+          {{ t('app.bookings.export') }}
         </BaseButton>
       </div>
     </header>
@@ -266,12 +267,12 @@ function exportCsv() {
       <SearchInput
         v-model="query"
         class="max-w-md"
-        placeholder="ابحث بالاسم أو الجوال أو رقم الحجز"
+        :placeholder="t('app.bookings.searchPlaceholder')"
       />
       <div
         class="-mx-4 flex gap-1.5 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
         role="group"
-        aria-label="مرشّحات سريعة"
+        :aria-label="t('app.bookings.quickFilters')"
       >
         <button
           v-for="f in QUICK"
@@ -298,7 +299,7 @@ function exportCsv() {
         @click="showFilters = !showFilters"
       >
         <SlidersHorizontal class="h-4 w-4" aria-hidden="true" />
-        تصفية وترتيب
+        {{ t('app.bookings.filterSort') }}
         <span
           v-if="activeFilters"
           class="bg-fg text-fg-inverse grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs"
@@ -314,40 +315,40 @@ function exportCsv() {
       >
         <BaseSelect
           v-model="status"
-          label="الحالة"
+          :label="t('app.bookings.status')"
           hide-label
           size="sm"
           :options="[
-            { value: 'all', label: 'كل الحالات' },
+            { value: 'all', label: t('app.bookings.allStatuses') },
             ...Object.entries(BOOKING_STATUS).map(([k, m]) => ({ value: k, label: m.label })),
           ]"
         />
         <BaseSelect
           v-model="serviceId"
-          label="الخدمة"
+          :label="t('app.bookings.service')"
           hide-label
           size="sm"
           :options="[
-            { value: 'all', label: 'كل الخدمات' },
+            { value: 'all', label: t('app.bookings.allServices') },
             ...services.map((s) => ({ value: s.id, label: s.name })),
           ]"
         />
         <BaseSelect
           v-if="resources.length > 1"
           v-model="resourceId"
-          label="مع"
+          :label="t('app.bookings.resource')"
           hide-label
           size="sm"
           :options="[
-            { value: 'all', label: 'كل الفريق' },
+            { value: 'all', label: t('app.bookings.allTeam') },
             ...resources.map((r) => ({ value: r.id, label: r.name })),
           ]"
         />
 
         <!-- Sort as buttons rather than table headers: below `sm` the rows are
              cards with no header row to click. -->
-        <div class="flex items-center gap-1 md:hidden" role="group" aria-label="الترتيب">
-          <span class="text-fg-subtle me-1 text-xs font-semibold">ترتيب:</span>
+        <div class="flex items-center gap-1 md:hidden" role="group" :aria-label="t('app.bookings.sortLabel')">
+          <span class="text-fg-subtle me-1 text-xs font-semibold">{{ t('app.bookings.sortPrefix') }}</span>
           <button
             v-for="s in SORTS"
             :key="s.value"
@@ -369,7 +370,7 @@ function exportCsv() {
               aria-hidden="true"
             />
             <span v-if="sortKey === s.value" class="sr-only">
-              {{ sortDesc ? '— تنازلي' : '— تصاعدي' }}
+              {{ sortDesc ? t('app.bookings.desc') : t('app.bookings.asc') }}
             </span>
           </button>
         </div>
@@ -380,7 +381,7 @@ function exportCsv() {
           class="text-fg-subtle hover:text-fg h-9 rounded-[var(--radius-md)] px-2.5 text-sm font-semibold"
           @click="clearAll"
         >
-          مسح المرشّحات
+          {{ t('app.bookings.clearFilters') }}
         </button>
       </div>
     </div>
@@ -397,16 +398,16 @@ function exportCsv() {
         v-else-if="results.length === 0 && hasFilters"
         variant="no-results"
         :icon="SearchX"
-        title="لا نتائج مطابقة"
-        description="جرّب توسيع نطاق البحث أو مسح المرشّحات للعودة إلى كل الحجوزات."
+        :title="t('app.bookings.noMatchTitle')"
+        :description="t('app.bookings.noMatchText')"
       />
 
       <EmptyState
         v-else-if="results.length === 0"
         variant="first-run"
         :icon="CalendarPlus"
-        title="لا توجد حجوزات بعد"
-        description="ابدأ بإنشاء أول حجز — اضغط N أو استخدم زر «حجز جديد» في الأعلى."
+        :title="t('app.bookings.emptyTitle')"
+        :description="t('app.bookings.emptyText')"
       />
 
       <template v-else>
@@ -435,14 +436,14 @@ function exportCsv() {
     <nav
       v-if="pageCount > 1"
       class="mt-4 flex items-center justify-between gap-3"
-      aria-label="تنقّل الصفحات"
+      :aria-label="t('app.bookings.pages')"
     >
-      <BaseButton size="sm" :disabled="page === 1" @click="page -= 1">السابق</BaseButton>
+      <BaseButton size="sm" :disabled="page === 1" @click="page -= 1">{{ t('app.bookings.prev') }}</BaseButton>
       <p class="text-fg-subtle text-sm">
-        صفحة <span data-numeric>{{ page }}</span> من
+        {{ t('app.bookings.page') }} <span data-numeric>{{ page }}</span> {{ t('app.bookings.of') }}
         <span data-numeric>{{ pageCount }}</span>
       </p>
-      <BaseButton size="sm" :disabled="page === pageCount" @click="page += 1">التالي</BaseButton>
+      <BaseButton size="sm" :disabled="page === pageCount" @click="page += 1">{{ t('app.bookings.next') }}</BaseButton>
     </nav>
   </div>
 </template>

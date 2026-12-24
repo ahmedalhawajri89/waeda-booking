@@ -12,6 +12,7 @@ import {
 } from '@/data/catalog'
 import { business } from '@/data/business'
 import { uid } from '@/lib/id'
+import { t } from '@/i18n'
 
 /**
  * Owns the business configuration Settings edits.
@@ -88,7 +89,7 @@ export const useSettingsStore = defineStore('settings', () => {
       loaded.value = true
       loadedFor.value = wanted
     } catch {
-      error.value = 'تعذّر تحميل الإعدادات. تحقّق من الاتصال ثم أعد المحاولة.'
+      error.value = t('settings.store.loadFailed')
     } finally {
       isLoading.value = false
     }
@@ -101,7 +102,7 @@ export const useSettingsStore = defineStore('settings', () => {
    */
   function write(snap, failure) {
     if (loadedFor.value !== '' || scope() !== '') {
-      error.value = 'تغيّرت الصفحة قبل الحفظ. أعد تحميل الإعدادات ثم حاول مرة أخرى.'
+      error.value = t('settings.store.stale')
       return
     }
     repository.saveCatalog(snap).catch(() => {
@@ -110,7 +111,7 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   function persist() {
-    write(snapshot(), 'تعذّر حفظ الإعدادات.')
+    write(snapshot(), t('settings.store.saveFailed'))
   }
 
   /* --------------------------------------------------------------- services */
@@ -125,7 +126,7 @@ export const useSettingsStore = defineStore('settings', () => {
     applyCatalog(next)
     // Reported like every other settings save — this one used to be the only
     // write whose failure vanished.
-    write(next, 'تعذّر حفظ الخدمة.')
+    write(next, t('settings.store.serviceFailed'))
   }
 
   /** @returns {import('@/data/catalog').ServiceRow} */

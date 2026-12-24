@@ -3,6 +3,7 @@ import { useBookingsStore } from '@/stores/bookings'
 import { resourceById } from '@/data/catalog'
 import { clone } from '@/lib/clone'
 import { relativeDayTime } from '@/lib/format'
+import { t } from '@/i18n'
 
 /**
  * What a drop on the calendar does: try the move, say what happened, and offer
@@ -16,15 +17,15 @@ export function useBookingMove() {
     const before = store.byId(id) ? clone(store.byId(id)) : null
     const result = store.move(id, { startAt, resourceId })
 
-    if (result === 'conflict') return toast.error('هذا الوقت محجوز عند هذا الشخص. بقي الحجز مكانه.')
+    if (result === 'conflict') return toast.error(t('ops.move.conflict'))
     if (result === 'not_offered')
-      return toast.error(`${resourceById(resourceId)?.name ?? 'هذا الشخص'} لا يقدّم هذه الخدمة.`)
+      return toast.error(t('ops.move.notOffered', { name: resourceById(resourceId)?.name ?? t('ops.move.thisPerson') }))
     if (result !== true) return
 
     const who =
-      resourceId && resourceId !== before?.resourceId ? ` مع ${resourceById(resourceId)?.name}` : ''
-    toast.success(`نُقل إلى ${relativeDayTime(startAt)}${who}`, {
-      action: { label: 'تراجع', onClick: () => before && store.restore(before) },
+      resourceId && resourceId !== before?.resourceId ? t('ops.move.withPerson', { name: resourceById(resourceId)?.name }) : ''
+    toast.success(t('ops.move.moved', { when: relativeDayTime(startAt), who }), {
+      action: { label: t('ops.move.undo'), onClick: () => before && store.restore(before) },
     })
   }
 

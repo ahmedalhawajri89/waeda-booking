@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { isDemoBackend, repository } from '@/data/repository'
 import { business } from '@/data/business'
+import { t } from '@/i18n'
 
 const KEY = 'bookingpro:session:v1'
 
@@ -93,7 +94,7 @@ export const useAuthStore = defineStore('auth', () => {
     if (isDemoBackend) {
       const session = {
         id: 'demo-operator',
-        name: 'مدير النظام',
+        name: t('auth.demoName'),
         email,
         role: 'operator',
         orgSlug: business.slug,

@@ -27,6 +27,7 @@ import { useGuestAvailability } from '@/composables/useGuestAvailability'
 import { wants } from '@/lib/waitlist'
 import { dayLabel, fromNow, money, relativeDayTime } from '@/lib/format'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import { t, tm } from '@/i18n'
 
 /**
  * Refill: turning a cancellation back into a booking.
@@ -52,7 +53,7 @@ onMounted(async () => {
   await avail.loadBusy(resources.filter((r) => r.isActive))
 })
 
-const nameOf = (id) => customers.byId(id)?.name ?? 'عميل'
+const nameOf = (id) => customers.byId(id)?.name ?? t('guard.customer')
 
 /* ------------------------------------------------------------ the slots */
 const board = computed(() =>
@@ -74,15 +75,23 @@ const board = computed(() =>
 )
 
 const STATE = {
-  open: { label: 'يُعرض الآن', tone: 'bg-primary-soft text-primary-fg', icon: Send },
-  filled: { label: 'أُعيد ملؤه', tone: 'bg-success-50 text-success-700', icon: Check },
-  unfilled: { label: 'لم يُملأ', tone: 'bg-surface-sunken text-fg-subtle', icon: CircleDashed },
+  open: { label: t('guard.refill.state.open'), tone: 'bg-primary-soft text-primary-fg', icon: Send },
+  filled: { label: t('guard.refill.state.filled'), tone: 'bg-success-50 text-success-700', icon: Check },
+  unfilled: {
+    label: t('guard.refill.state.unfilled'),
+    tone: 'bg-surface-sunken text-fg-subtle',
+    icon: CircleDashed,
+  },
 }
 
 const ANSWER = {
-  backfill_won: { label: 'قبل وحُجز له', tone: 'text-success-700', icon: Check },
-  backfill_taken: { label: 'قبل متأخراً، سبقه غيره', tone: 'text-fg-subtle', icon: CircleDashed },
-  backfill_declined: { label: 'اعتذر', tone: 'text-fg-subtle', icon: X },
+  backfill_won: { label: t('guard.refill.answer.backfill_won'), tone: 'text-success-700', icon: Check },
+  backfill_taken: {
+    label: t('guard.refill.answer.backfill_taken'),
+    tone: 'text-fg-subtle',
+    icon: CircleDashed,
+  },
+  backfill_declined: { label: t('guard.refill.answer.backfill_declined'), tone: 'text-fg-subtle', icon: X },
 }
 function outcomeOf(c) {
   if (!c.answer) return null
@@ -93,30 +102,30 @@ function outcomeOf(c) {
       m.at === c.answer.at &&
       m.template.startsWith('backfill_'),
   )
-  return ack ? ANSWER[ack.template] : { label: 'أُحيل للفريق', tone: 'text-warning-700', icon: X }
+  return ack
+    ? ANSWER[ack.template]
+    : { label: t('guard.refill.answer.handed'), tone: 'text-warning-700', icon: X }
 }
 
 /* ------------------------------------------------------------- numbers */
 const filled = computed(() => board.value.filter((r) => r.state === 'filled'))
 const decided = computed(() => board.value.filter((r) => r.state !== 'open'))
 const KPIS = computed(() => [
-  { label: 'مواعيد أُعيد ملؤها', value: filled.value.length },
-  { label: 'إيراد استُرد', value: money(guard.protectedRevenue.refilled), accent: true },
+  { label: t('guard.refill.kpi.filled'), value: filled.value.length },
+  { label: t('guard.refill.kpi.revenue'), value: money(guard.protectedRevenue.refilled), accent: true },
   {
-    label: 'نسبة النجاح',
+    label: t('guard.refill.kpi.rate'),
     value: decided.value.length
       ? `${Math.round((filled.value.length / decided.value.length) * 100)}%`
       : '—',
   },
-  { label: 'ينتظرون موعداً', value: waiting.value.length },
+  { label: t('guard.refill.kpi.waiting'), value: waiting.value.length },
 ])
 
-const STEPS = [
-  { icon: CalendarX2, title: 'يُلغى موعد', body: 'أو يُحرَّر لأن صاحبه لم يؤكد' },
-  { icon: Send, title: 'يعرضه المساعد', body: 'على 3: المنتظرين أولاً ثم المعتادين' },
-  { icon: UserCheck, title: 'أول من يقبل', body: 'يُحجز له تلقائياً، ويُبلَّغ الباقون' },
-  { icon: Sparkles, title: 'لا يضيع الدخل', body: 'الموعد الملغى صار حجزاً جديداً' },
-]
+const STEPS = [CalendarX2, Send, UserCheck, Sparkles].map((icon, i) => ({
+  icon,
+  ...tm('guard.refill.steps')[i],
+}))
 
 /* ---------------------------------------------------------- simulator */
 const busy = ref(null)
@@ -124,10 +133,10 @@ async function answer(offerId, text) {
   busy.value = offerId
   try {
     const r = await guard.replyToOffer(offerId, text)
-    if (r.booking) toast.success('أُعيد ملء الموعد وحُجز للعميل')
-    else if (r.intent === 'confirm') toast('سبقه عميل آخر إلى الموعد')
+    if (r.booking) toast.success(t('guard.refill.refilledToast'))
+    else if (r.intent === 'confirm') toast(t('guard.refill.beatenToast'))
   } catch {
-    toast.error('تعذّر إرسال الرد.')
+    toast.error(t('guard.sendFailed'))
   } finally {
     busy.value = null
   }
@@ -149,12 +158,12 @@ async function tryIt() {
     upcoming.find((b) => waiting.value.some((e) => wants(e, b))) ??
     upcoming.find((b) => waiting.value.some((e) => e.serviceId === b.serviceId)) ??
     upcoming[0]
-  if (!pick) return toast('لا مواعيد قادمة مناسبة للتجربة.')
+  if (!pick) return toast(t('guard.refill.noneToTry'))
   trying.value = true
   try {
     store.setStatus(pick.id, 'cancelled')
     await guard.run()
-    toast.success(`أُلغي موعد ${nameOf(pick.customerId)}، وعرضه المساعد على المنتظرين`)
+    toast.success(t('guard.refill.triedToast', { name: nameOf(pick.customerId) }))
   } finally {
     trying.value = false
   }
@@ -167,9 +176,9 @@ const waiting = computed(() =>
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
 )
 
-const PARTS = { 540: 'الصبح', 720: 'الظهر', 900: 'العصر', 1020: 'المساء' }
+const PARTS = tm('guard.refill.parts')
 const wish = (e) => {
-  const day = e.day ? dayLabel(`${e.day}T12:00:00`) : 'أي يوم'
+  const day = e.day ? dayLabel(`${e.day}T12:00:00`) : t('guard.refill.anyDay')
   const part = e.window ? (PARTS[e.window[0]] ?? '') : ''
   return part ? `${day} · ${part}` : day
 }
@@ -209,9 +218,15 @@ function whatsappFor(e) {
   const d = (c?.phone ?? '').replace(/[^0-9]/g, '')
   if (!d) return null
   const slot = fits.value[e.id]
+  const first = c.name.split(' ')[0]
   const msg = slot
-    ? `أهلاً ${c.name.split(' ')[0]}، توفّر موعد ${serviceById(e.serviceId)?.name} ${relativeDayTime(slot.startAt)} في ${business.name}. يناسبك نحجزه لك؟`
-    : `أهلاً ${c.name.split(' ')[0]}، ما زلت على قائمة الانتظار في ${business.name}، وسنبلغك أول ما يتوفر موعد.`
+    ? t('guard.refill.waOffer', {
+        first,
+        service: serviceById(e.serviceId)?.name,
+        when: relativeDayTime(slot.startAt),
+        business: business.name,
+      })
+    : t('guard.refill.waWaiting', { first, business: business.name })
   return `https://wa.me/${d.startsWith('0') ? '966' + d.slice(1) : d}?text=${encodeURIComponent(msg)}`
 }
 </script>
@@ -225,13 +240,12 @@ function whatsappFor(e) {
       data-refill-locked
     >
       <span class="text-fg-muted">
-        إعادة الملء متوقفة في الباقة المجانية: الموعد الملغى يبقى فارغاً ولا يُعرض على قائمة
-        الانتظار.
+        {{ t('guard.refill.locked') }}
       </span>
       <RouterLink
         to="/app/settings?tab=plan"
         class="text-fg shrink-0 font-semibold underline underline-offset-4"
-        >فعّلها من الأساسية</RouterLink
+        >{{ t('guard.refill.unlock') }}</RouterLink
       >
     </p>
     <!-- what it is for, and what it has been worth -->
@@ -239,10 +253,10 @@ function whatsappFor(e) {
       <div class="grid gap-0 lg:grid-cols-[minmax(0,1fr)_26rem]">
         <div class="p-5">
           <h2 id="refill-what" class="text-fg mb-1 flex items-center gap-2 text-sm font-bold">
-            <Repeat class="text-primary-fg h-4 w-4" aria-hidden="true" /> إعادة ملء المواعيد
+            <Repeat class="text-primary-fg h-4 w-4" aria-hidden="true" /> {{ t('guard.refill.title') }}
           </h2>
           <p class="text-fg-subtle mb-5 text-xs">
-            كل موعد يُلغى يعود حجزاً، دون أن يتصل أحد من الفريق.
+            {{ t('guard.refill.lede') }}
           </p>
           <ol class="grid gap-4 sm:grid-cols-4">
             <li v-for="(s, i) in STEPS" :key="s.title" class="relative">
@@ -287,24 +301,24 @@ function whatsappFor(e) {
       <!-- freed slots -->
       <section class="space-y-3" aria-labelledby="slots-h">
         <div class="flex items-center justify-between gap-3">
-          <h2 id="slots-h" class="text-fg text-sm font-bold">المواعيد المتفرّغة</h2>
+          <h2 id="slots-h" class="text-fg text-sm font-bold">{{ t('guard.refill.slots') }}</h2>
           <button
             v-if="isDemoBackend"
             type="button"
             class="border-border bg-surface text-fg hover:border-fg flex items-center gap-1.5 rounded-[var(--radius-md)] border px-3 py-1.5 text-xs font-semibold"
             :disabled="trying"
-            title="تجريبي: يلغي موعداً قادماً ليعرضه المساعد على المنتظرين"
+            :title="t('guard.refill.tryTitle')"
             @click="tryIt"
           >
-            <FlaskConical class="h-3.5 w-3.5" aria-hidden="true" /> شاهدها تعمل
+            <FlaskConical class="h-3.5 w-3.5" aria-hidden="true" /> {{ t('guard.refill.tryIt') }}
           </button>
         </div>
 
         <div v-if="!board.length" class="surface">
           <EmptyState
             :icon="Repeat"
-            title="لا مواعيد متفرّغة الآن"
-            description="عند أي إلغاء يظهر الموعد هنا، ويعرضه المساعد على المنتظرين والعملاء المعتادين خلال دقيقة."
+            :title="t('guard.refill.emptyTitle')"
+            :description="t('guard.refill.emptyBody')"
           />
         </div>
 
@@ -312,7 +326,7 @@ function whatsappFor(e) {
           v-for="r in board"
           :key="r.bookingId"
           class="surface overflow-hidden"
-          :aria-label="`${r.view?.service?.name ?? 'موعد'} ${r.freed ? relativeDayTime(r.freed.startAt) : ''}`"
+          :aria-label="`${r.view?.service?.name ?? t('guard.refill.slot')} ${r.freed ? relativeDayTime(r.freed.startAt) : ''}`"
         >
           <header class="flex flex-wrap items-center gap-3 px-4 py-3">
             <div class="min-w-0 flex-1">
@@ -325,7 +339,8 @@ function whatsappFor(e) {
                 <span data-numeric>{{ r.freed ? relativeDayTime(r.freed.startAt) : '' }}</span>
               </button>
               <p class="text-fg-subtle text-xs">
-                {{ r.view?.resource?.name }} · ألغاه {{ r.view?.customer?.name ?? 'عميل' }} ·
+                {{ r.view?.resource?.name }} ·
+                {{ t('guard.refill.cancelledBy', { name: r.view?.customer?.name ?? t('guard.customer') }) }} ·
                 <span data-numeric>{{ money(r.value) }}</span>
               </p>
             </div>
@@ -347,7 +362,7 @@ function whatsappFor(e) {
             v-if="r.state === 'filled'"
             class="bg-success-50 text-success-700 border-border border-t px-4 py-2 text-xs font-semibold"
           >
-            حُجز لـ{{ r.winner }}، والموعد الملغى صار حجزاً من جديد.
+            {{ t('guard.refill.filledNote', { name: r.winner }) }}
           </p>
 
           <ul class="border-border divide-border divide-y border-t">
@@ -366,8 +381,8 @@ function whatsappFor(e) {
                   nameOf(c.customerId)
                 }}</span>
                 <span class="text-fg-subtle text-[11px]">
-                  {{ c.reason === 'waitlist' ? 'من قائمة الانتظار' : 'عميل معتاد على الخدمة' }} ·
-                  عُرض {{ fromNow(c.offer.at) }}
+                  {{ c.reason === 'waitlist' ? t('guard.refill.fromWaitlist') : t('guard.refill.regular') }} ·
+                  {{ t('guard.refill.offered', { ago: fromNow(c.offer.at) }) }}
                 </span>
               </span>
               <span
@@ -379,31 +394,31 @@ function whatsappFor(e) {
                 {{ outcomeOf(c).label }}
               </span>
               <template v-else-if="r.state === 'open'">
-                <span class="text-fg-subtle text-xs">بانتظار رده</span>
+                <span class="text-fg-subtle text-xs">{{ t('guard.refill.awaiting') }}</span>
                 <span
                   class="border-border flex items-center gap-1 rounded-[var(--radius-sm)] border border-dashed p-0.5"
-                  title="تجريبي: ردّ كأنك هذا العميل"
+                  :title="t('guard.refill.actAs')"
                 >
                   <FlaskConical class="text-fg-faint mx-1 h-3 w-3" aria-hidden="true" />
                   <button
                     type="button"
                     class="text-success-700 hover:bg-success-50 rounded-[4px] px-2 py-0.5 text-xs font-semibold"
                     :disabled="busy === c.offer.id"
-                    @click="answer(c.offer.id, 'نعم')"
+                    @click="answer(c.offer.id, t('guard.refill.sayYes'))"
                   >
-                    يقبل
+                    {{ t('guard.refill.accepts') }}
                   </button>
                   <button
                     type="button"
                     class="text-fg-subtle hover:bg-surface-hover rounded-[4px] px-2 py-0.5 text-xs font-semibold"
                     :disabled="busy === c.offer.id"
-                    @click="answer(c.offer.id, 'لا شكراً')"
+                    @click="answer(c.offer.id, t('guard.refill.sayNo'))"
                   >
-                    يعتذر
+                    {{ t('guard.refill.declines') }}
                   </button>
                 </span>
               </template>
-              <span v-else class="text-fg-faint text-xs">لم يرد</span>
+              <span v-else class="text-fg-faint text-xs">{{ t('guard.refill.noReply') }}</span>
             </li>
           </ul>
         </article>
@@ -414,15 +429,16 @@ function whatsappFor(e) {
         <header class="border-border flex items-center justify-between border-b px-4 py-3">
           <div>
             <h2 id="wait-h" class="text-fg flex items-center gap-2 text-sm font-bold">
-              <Hourglass class="text-fg-subtle h-4 w-4" aria-hidden="true" /> قائمة الانتظار
+              <Hourglass class="text-fg-subtle h-4 w-4" aria-hidden="true" />
+              {{ t('guard.refill.waitlist') }}
             </h2>
-            <p class="text-fg-subtle text-xs">ينضمون من صفحة الحجز حين يكون اليوم ممتلئاً.</p>
+            <p class="text-fg-subtle text-xs">{{ t('guard.refill.waitlistLede') }}</p>
           </div>
           <span class="text-fg-subtle text-xs" data-numeric>{{ waiting.length }}</span>
         </header>
 
         <p v-if="!waiting.length" class="text-fg-subtle px-4 py-8 text-center text-sm">
-          لا أحد ينتظر الآن.
+          {{ t('guard.refill.nobody') }}
         </p>
 
         <ul v-else class="divide-border divide-y">
@@ -439,14 +455,14 @@ function whatsappFor(e) {
                   {{ serviceById(e.serviceId)?.name }} · {{ wish(e) }}
                 </p>
                 <p class="text-fg-faint text-[11px]">
-                  ينتظر {{ fromNow(e.createdAt).replace('قبل ', 'منذ ') }}
+                  {{ t('guard.refill.waitingFor', { ago: fromNow(e.createdAt) }) }}
                 </p>
               </div>
               <button
                 type="button"
                 class="text-fg-faint hover:text-danger-700 shrink-0 rounded p-1"
-                :aria-label="`إزالة ${nameOf(e.customerId)} من قائمة الانتظار`"
-                title="إزالة من القائمة"
+                :aria-label="t('guard.refill.removeAria', { name: nameOf(e.customerId) })"
+                :title="t('guard.refill.removeTitle')"
                 @click="guard.removeFromWaitlist(e.id)"
               >
                 <X class="h-4 w-4" aria-hidden="true" />
@@ -458,16 +474,16 @@ function whatsappFor(e) {
                 v-if="fits[e.id]"
                 class="bg-success-50 text-success-700 rounded-full px-2 py-0.5 text-[11px] font-semibold"
                 data-numeric
-                >متاح الآن: {{ relativeDayTime(fits[e.id].startAt) }}</span
+                >{{ t('guard.refill.freeNow', { when: relativeDayTime(fits[e.id].startAt) }) }}</span
               >
-              <span v-else class="text-fg-faint text-[11px]">لا وقت يناسب طلبه حالياً</span>
+              <span v-else class="text-fg-faint text-[11px]">{{ t('guard.refill.noFit') }}</span>
               <span class="flex-1" />
               <button
                 type="button"
                 class="border-border text-fg hover:border-fg flex items-center gap-1 rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-semibold"
                 @click="bookFor(e)"
               >
-                <CalendarPlus class="h-3.5 w-3.5" aria-hidden="true" /> احجز له
+                <CalendarPlus class="h-3.5 w-3.5" aria-hidden="true" /> {{ t('guard.refill.bookFor') }}
               </button>
               <a
                 v-if="whatsappFor(e)"
@@ -475,8 +491,8 @@ function whatsappFor(e) {
                 target="_blank"
                 rel="noopener"
                 class="border-border text-fg-muted hover:text-fg grid h-7 w-7 place-items-center rounded-[var(--radius-sm)] border"
-                aria-label="راسله على واتساب"
-                title="راسله على واتساب"
+                :aria-label="t('guard.refill.waAria')"
+                :title="t('guard.refill.waAria')"
               >
                 <MessageCircle class="h-3.5 w-3.5" aria-hidden="true" />
               </a>

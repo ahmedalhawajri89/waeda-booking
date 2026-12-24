@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { repository } from '@/data/repository'
 import { digitsOnly } from '@/lib/digits'
+import { t, locale } from '@/i18n'
 
 /** Digits only, so "٠٥٠ ١٢٣ ٤٥٦٧", "050-123-4567" and "0501234567" all match. */
 function normalisePhone(phone) {
@@ -22,7 +23,7 @@ export const useCustomersStore = defineStore('customers', () => {
       items.value = await repository.loadCustomers()
       loaded.value = true
     } catch {
-      error.value = 'تعذّر تحميل العملاء.'
+      error.value = t('ops.store.customersFailed')
     } finally {
       isLoading.value = false
     }
@@ -37,7 +38,7 @@ export const useCustomersStore = defineStore('customers', () => {
     return items.value.find((c) => normalisePhone(c.phone) === n) ?? null
   }
 
-  const sorted = computed(() => [...items.value].sort((a, b) => a.name.localeCompare(b.name, 'ar')))
+  const sorted = computed(() => [...items.value].sort((a, b) => a.name.localeCompare(b.name, locale)))
 
   function search(query) {
     const q = query.trim()

@@ -4,6 +4,7 @@ import { useAuthStore } from './auth'
 import { repository } from '@/data/repository'
 import { buildRiskModel, isAtStake, tierOf } from '@/lib/risk'
 import { withDefaults } from '@/lib/guard'
+import { t } from '@/i18n'
 import { customerConfirmed } from '@/lib/guardEngine'
 import { useBookingsStore } from './bookings'
 
@@ -85,7 +86,7 @@ export const useGuardStore = defineStore('guard', () => {
   /** A person on the team answering the customer, in the guard's thread. */
   async function staffReply(bookingId, body) {
     const auth = useAuthStore()
-    const result = await repository.sendStaffMessage(bookingId, body, auth.user?.name ?? 'الفريق')
+    const result = await repository.sendStaffMessage(bookingId, body, auth.user?.name ?? t('guard.team'))
     messages.value = result.messages
   }
 

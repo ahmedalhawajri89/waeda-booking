@@ -1,3 +1,4 @@
+import { dir, isAr } from '@/i18n'
 import {
   ArcElement,
   BarController,
@@ -49,8 +50,8 @@ export function setupCharts() {
   Chart.defaults.locale = NUMBER_LOCALE
   // The rest of the app honours reduced motion through CSS; a canvas can't.
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false
-  Chart.defaults.plugins.tooltip.rtl = true
-  Chart.defaults.plugins.tooltip.textDirection = 'rtl'
+  Chart.defaults.plugins.tooltip.rtl = isAr
+  Chart.defaults.plugins.tooltip.textDirection = dir
   registered = true
 }
 

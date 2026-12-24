@@ -1,6 +1,7 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import { isDemoBackend } from '@/data/repository'
+import { t } from '@/i18n'
 
 /**
  * The code step: send a four-digit code to a phone, then trade the code the
@@ -48,11 +49,7 @@ export function usePhoneCode() {
       countdown()
       return true
     } catch (e) {
-      toast.error(
-        e?.status === 429
-          ? 'طلبت رموزاً كثيرة. انتظر قليلاً ثم أعد المحاولة.'
-          : 'تعذّر إرسال الرمز. حاول مرة أخرى.',
-      )
+      toast.error(e?.status === 429 ? t('booking.code.tooMany') : t('booking.code.sendFailed'))
       return false
     }
   }

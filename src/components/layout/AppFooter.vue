@@ -1,33 +1,34 @@
 <script setup>
 import AppLogo from '@/components/ui/AppLogo.vue'
+import { t } from '@/i18n'
 
 const year = new Date().getFullYear()
 
 const COLUMNS = [
   {
-    title: 'المنتج',
+    title: t('nav.footer.product'),
     links: [
-      { label: 'كيف يعمل', href: '#how-it-works' },
-      { label: 'حاسبة الغياب', href: '#calculator' },
-      { label: 'الأسعار', href: '#pricing' },
-      { label: 'الأسئلة', href: '#faq' },
+      { label: t('nav.links.how'), href: '#how-it-works' },
+      { label: t('nav.links.calculator'), href: '#calculator' },
+      { label: t('nav.links.pricing'), href: '#pricing' },
+      { label: t('nav.links.faq'), href: '#faq' },
     ],
   },
   {
-    title: 'القطاعات',
+    title: t('nav.footer.sectors'),
     links: [
-      { label: 'العيادات', href: '#sectors' },
-      { label: 'الصالونات', href: '#sectors' },
-      { label: 'مراكز التدريب', href: '#sectors' },
-      { label: 'المطاعم والمقاهي', href: '#sectors' },
+      { label: t('nav.footer.clinics'), href: '#sectors' },
+      { label: t('nav.footer.salons'), href: '#sectors' },
+      { label: t('nav.footer.training'), href: '#sectors' },
+      { label: t('nav.footer.restaurants'), href: '#sectors' },
     ],
   },
   {
-    title: 'جرّب',
+    title: t('nav.footer.try'),
     links: [
-      { label: 'صفحة الحجز', to: '/book' },
-      { label: 'لوحة التحكم', to: '/login' },
-      { label: 'إنشاء حساب', to: '/register' },
+      { label: t('nav.footer.bookingPage'), to: '/book' },
+      { label: t('nav.footer.dashboard'), to: '/login' },
+      { label: t('nav.footer.register'), to: '/register' },
     ],
   },
 ]
@@ -40,7 +41,7 @@ const COLUMNS = [
         <div>
           <AppLogo compact class="mb-4" />
           <p class="text-fg-subtle max-w-xs text-sm leading-relaxed">
-            نظام حجز مواعيد للمنشآت الخدمية. رابط حجز، تقويم لفريقك، وتذكير يقلّل الغياب.
+            {{ t('nav.footer.about') }}
           </p>
         </div>
         <nav v-for="c in COLUMNS" :key="c.title" :aria-label="c.title">
@@ -66,8 +67,8 @@ const COLUMNS = [
       <div
         class="border-border text-fg-faint mt-12 flex flex-col items-center justify-between gap-3 border-t pt-6 text-[13px] sm:flex-row"
       >
-        <p>© {{ year }} وعدة</p>
-        <p>صُنع للمنشآت العربية</p>
+        <p>{{ t('nav.footer.copyright', { year }) }}</p>
+        <p>{{ t('nav.footer.made') }}</p>
       </div>
     </div>
   </footer>

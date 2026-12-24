@@ -28,6 +28,7 @@ import { fromNow, relativeDay, relativeDayTime, time } from '@/lib/format'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { digitsOnly } from '@/lib/digits'
+import { t, tm } from '@/i18n'
 
 /**
  * The customer-service inbox.
@@ -49,12 +50,10 @@ const route = useRoute()
 const router = useRouter()
 
 /* ------------------------------------------------------------ the list */
-const FILTERS = [
-  { value: 'needs', label: 'تحتاجك' },
-  { value: 'guard', label: 'يتولاها المساعد' },
-  { value: 'done', label: 'منتهية' },
-  { value: 'all', label: 'الكل' },
-]
+const FILTERS = ['needs', 'guard', 'done', 'all'].map((value) => ({
+  value,
+  label: t(`guard.inbox.filters.${value}`),
+}))
 const filter = ref('needs')
 const query = ref('')
 
@@ -144,8 +143,8 @@ const preview = (r) => {
     m.direction === 'in'
       ? ''
       : m.template === 'staff'
-        ? 'أنت: '
-        : `المساعد · ${TEMPLATE_LABEL[m.template] ?? ''}: `
+        ? t('guard.inbox.you')
+        : t('guard.inbox.assistantPrefix', { label: TEMPLATE_LABEL[m.template] ?? '' })
   return who + m.body
 }
 const stamp = (at) => (isToday(new Date(at)) ? time(at) : relativeDay(at))
@@ -153,12 +152,12 @@ const stamp = (at) => (isToday(new Date(at)) ? time(at) : relativeDay(at))
 /* ---------------------------------------------------------- the thread */
 const scroller = ref(null)
 const INTENT = {
-  confirm: { label: 'فهمه المساعد: تأكيد', tone: 'text-success-700' },
-  cancel: { label: 'فهمه المساعد: إلغاء', tone: 'text-danger-700' },
-  late: { label: 'فهمه المساعد: سيتأخر', tone: 'text-warning-700' },
-  reschedule: { label: 'فهمه المساعد: يريد موعداً آخر', tone: 'text-fg-muted' },
-  choose: { label: 'فهمه المساعد: اختار وقتاً', tone: 'text-success-700' },
-  unknown: { label: 'لم يفهمه المساعد', tone: 'text-warning-700' },
+  confirm: { label: t('guard.inbox.intent.confirm'), tone: 'text-success-700' },
+  cancel: { label: t('guard.inbox.intent.cancel'), tone: 'text-danger-700' },
+  late: { label: t('guard.inbox.intent.late'), tone: 'text-warning-700' },
+  reschedule: { label: t('guard.inbox.intent.reschedule'), tone: 'text-fg-muted' },
+  choose: { label: t('guard.inbox.intent.choose'), tone: 'text-success-700' },
+  unknown: { label: t('guard.inbox.intent.unknown'), tone: 'text-warning-700' },
 }
 
 /** Messages with a day divider wherever the day changes. */
@@ -191,16 +190,8 @@ const sending = ref(false)
 const box = ref(null)
 
 /** Saved replies, filled in for the open conversation. */
-const SAVED = [
-  { label: 'نراك في موعدك', body: 'أهلاً {name}، موعدك ثابت {when}. نراك قريباً 🌿' },
-  { label: 'التأخير مقبول', body: 'لا بأس يا {name}، ننتظرك حتى ربع ساعة بعد الموعد.' },
-  {
-    label: 'نقترح وقتاً آخر',
-    body: 'أهلاً {name}، يسعدنا نقل موعدك. أي وقت يناسبك؟ نرسل لك الأوقات المتاحة.',
-  },
-  { label: 'شكراً للتأكيد', body: 'شكراً {name}، تم تأكيد موعدك {when}.' },
-]
-const CUSTOMER_SAYS = ['1', '2', 'بتأخر ربع ساعة', 'خلّيها بكرة العصر', 'ممكن أجي مع أختي؟']
+const SAVED = tm('guard.inbox.saved')
+const CUSTOMER_SAYS = tm('guard.inbox.customerSays')
 
 const fill = (body) =>
   body
@@ -222,16 +213,16 @@ async function send(text = draft.value) {
   try {
     if (mode.value === 'staff') {
       await guard.staffReply(selected.value.bookingId, body)
-      toast.success('أُرسل الرد')
+      toast.success(t('guard.inbox.sent'))
     } else {
       const intent = await guard.reply(selected.value.bookingId, body)
-      if (intent === 'confirm') toast.success('أكّد العميل حضوره')
-      else if (intent === 'cancel') toast.success('ألغى العميل، والوقت متاح الآن')
-      else if (intent === 'unknown') toast('لم يفهمه المساعد، فأحاله لك')
+      if (intent === 'confirm') toast.success(t('guard.customerConfirmed'))
+      else if (intent === 'cancel') toast.success(t('guard.inbox.cancelled'))
+      else if (intent === 'unknown') toast(t('guard.inbox.notUnderstood'))
     }
     draft.value = ''
   } catch {
-    toast.error('تعذّر الإرسال. حاول مرة أخرى.')
+    toast.error(t('guard.inbox.sendFailed'))
   } finally {
     sending.value = false
   }
@@ -247,7 +238,7 @@ function onKey(e) {
 async function markDone() {
   if (!selected.value) return
   await guard.resolve(selected.value.bookingId)
-  toast.success('أُغلقت المحادثة')
+  toast.success(t('guard.inbox.closed'))
 }
 
 /* ------------------------------------------------------------- context */
@@ -272,8 +263,8 @@ function confirmIt() {
   if (!b) return
   const before = clone(b)
   store.setStatus(b.id, 'confirmed')
-  toast.success('تم تأكيد الحجز', {
-    action: { label: 'تراجع', onClick: () => store.restore(before) },
+  toast.success(t('guard.inbox.bookingConfirmed'), {
+    action: { label: t('guard.undo'), onClick: () => store.restore(before) },
   })
 }
 // Keep the customers store warm for the context pane.
@@ -288,7 +279,7 @@ customers.load()
     <aside
       class="border-border flex min-h-0 min-w-0 flex-col border-e"
       :class="selected ? 'hidden lg:flex' : 'flex'"
-      aria-label="المحادثات"
+      :aria-label="t('guard.inbox.listLabel')"
     >
       <div class="border-border space-y-2.5 border-b p-3">
         <label class="relative block">
@@ -300,11 +291,11 @@ customers.load()
           <input
             v-model="query"
             class="border-border bg-surface-sunken text-fg placeholder:text-fg-faint focus:border-fg h-9 w-full rounded-[var(--radius-md)] border ps-9 pe-3 text-sm"
-            placeholder="ابحث باسم العميل أو جواله"
-            aria-label="ابحث في المحادثات"
+            :placeholder="t('guard.inbox.searchPh')"
+            :aria-label="t('guard.inbox.searchAria')"
           />
         </label>
-        <div class="flex gap-1 overflow-x-auto" role="tablist" aria-label="تصفية المحادثات">
+        <div class="flex gap-1 overflow-x-auto" role="tablist" :aria-label="t('guard.inbox.filterAria')">
           <button
             v-for="f in FILTERS"
             :key="f.value"
@@ -337,7 +328,7 @@ customers.load()
 
       <ul class="min-h-0 flex-1 overflow-y-auto" role="list">
         <li v-if="!list.length" class="text-fg-subtle px-4 py-10 text-center text-sm">
-          {{ filter === 'needs' ? 'لا أحد ينتظرك الآن. 👌' : 'لا محادثات هنا.' }}
+          {{ filter === 'needs' ? t('guard.inbox.noneWaiting') : t('guard.inbox.noneHere') }}
         </li>
         <li v-for="r in list" :key="r.bookingId">
           <button
@@ -366,7 +357,7 @@ customers.load()
                 <span
                   class="truncate text-sm"
                   :class="r.needsStaff ? 'text-fg font-bold' : 'text-fg font-semibold'"
-                  >{{ r.view?.customer?.name ?? 'عميل' }}</span
+                  >{{ r.view?.customer?.name ?? t('guard.customer') }}</span
                 >
                 <span class="text-fg-faint shrink-0 text-[11px]" data-numeric>{{
                   stamp(r.last.at)
@@ -381,8 +372,8 @@ customers.load()
                 v-if="r.needsStaff"
                 class="text-warning-700 mt-1 flex items-center gap-1 text-[11px] font-semibold"
               >
-                <TriangleAlert class="h-3 w-3" aria-hidden="true" /> ينتظر رداً
-                {{ fromNow(r.waitingSince) }}
+                <TriangleAlert class="h-3 w-3" aria-hidden="true" />
+                {{ t('guard.inbox.waiting', { ago: fromNow(r.waitingSince) }) }}
               </span>
               <span v-else-if="r.booking" class="text-fg-faint mt-1 block truncate text-[11px]">
                 {{ relativeDayTime(r.booking.startAt) }} · {{ r.view?.service?.name }}
@@ -397,13 +388,13 @@ customers.load()
     <section
       class="min-h-0 min-w-0 flex-col"
       :class="selected ? 'flex' : 'hidden lg:flex'"
-      aria-label="المحادثة"
+      :aria-label="t('guard.inbox.threadLabel')"
     >
       <div v-if="!selected" class="grid flex-1 place-items-center">
         <EmptyState
           :icon="InboxIcon"
-          title="اختر محادثة"
-          description="المحادثات التي تحتاجك تظهر أولاً في القائمة."
+          :title="t('guard.inbox.pickTitle')"
+          :description="t('guard.inbox.pickBody')"
         />
       </div>
 
@@ -413,7 +404,7 @@ customers.load()
           <button
             type="button"
             class="text-fg-subtle hover:text-fg -ms-1 grid h-8 w-8 place-items-center rounded-[var(--radius-sm)] lg:hidden"
-            aria-label="رجوع إلى المحادثات"
+            :aria-label="t('guard.inbox.back')"
             @click="select(null)"
           >
             <ArrowRight class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
@@ -425,7 +416,7 @@ customers.load()
           >
           <div class="min-w-0 flex-1">
             <p class="text-fg truncate text-sm font-bold">
-              {{ selected.view?.customer?.name ?? 'عميل' }}
+              {{ selected.view?.customer?.name ?? t('guard.customer') }}
             </p>
             <p v-if="selected.booking" class="text-fg-subtle truncate text-xs" data-numeric>
               {{ relativeDayTime(selected.booking.startAt) }} · {{ selected.view?.service?.name }} ·
@@ -442,10 +433,10 @@ customers.load()
             v-if="selected.needsStaff"
             type="button"
             class="border-border text-fg hover:border-fg flex shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] border px-3 py-1.5 text-xs font-semibold"
-            title="لا يحتاج رداً: أغلق المحادثة"
+            :title="t('guard.inbox.doneTitle')"
             @click="markDone"
           >
-            <CheckCheck class="h-4 w-4" aria-hidden="true" /> تم
+            <CheckCheck class="h-4 w-4" aria-hidden="true" /> {{ t('guard.inbox.done') }}
           </button>
         </header>
 
@@ -476,7 +467,8 @@ customers.load()
                 v-if="row.m.needsStaff"
                 class="bg-warning-50 text-warning-700 mt-1.5 flex items-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 py-1 text-xs font-semibold"
               >
-                <TriangleAlert class="h-3.5 w-3.5" aria-hidden="true" /> أحاله المساعد لك
+                <TriangleAlert class="h-3.5 w-3.5" aria-hidden="true" />
+                {{ t('guard.inbox.handedOver') }}
               </p>
             </div>
 
@@ -488,7 +480,7 @@ customers.load()
                 {{ row.m.body }}
               </div>
               <p class="text-fg-faint mt-1 px-1 text-[11px]">
-                {{ row.m.payload?.author ?? 'الفريق' }} ·
+                {{ row.m.payload?.author ?? t('guard.team') }} ·
                 <span data-numeric>{{ time(row.m.at) }}</span>
               </p>
             </div>
@@ -502,7 +494,8 @@ customers.load()
               </div>
               <p class="text-fg-faint mt-1 flex items-center gap-1 px-1 text-[11px]">
                 <Bot class="h-3 w-3" aria-hidden="true" />
-                المساعد · {{ TEMPLATE_LABEL[row.m.template] ?? 'رسالة' }} ·
+                {{ t('guard.inbox.assistant') }} ·
+                {{ TEMPLATE_LABEL[row.m.template] ?? t('guard.message') }} ·
                 <span data-numeric>{{ time(row.m.at) }}</span>
               </p>
             </div>
@@ -516,7 +509,7 @@ customers.load()
               <button
                 v-for="s in mode === 'staff'
                   ? SAVED
-                  : CUSTOMER_SAYS.map((t) => ({ label: t, body: t }))"
+                  : CUSTOMER_SAYS.map((say) => ({ label: say, body: say }))"
                 :key="s.label"
                 type="button"
                 class="border-border text-fg-muted hover:text-fg hover:border-fg-faint shrink-0 rounded-full border px-2.5 py-1 text-xs"
@@ -528,7 +521,7 @@ customers.load()
             <div
               class="bg-surface-sunken flex shrink-0 rounded-[var(--radius-md)] p-0.5 text-[11px] font-semibold"
               role="radiogroup"
-              aria-label="من يكتب"
+              :aria-label="t('guard.inbox.whoWrites')"
             >
               <button
                 type="button"
@@ -538,7 +531,7 @@ customers.load()
                 :class="mode === 'staff' ? 'bg-surface text-fg elev-raised' : 'text-fg-subtle'"
                 @click="mode = 'staff'"
               >
-                رد الفريق
+                {{ t('guard.inbox.asTeam') }}
               </button>
               <button
                 type="button"
@@ -546,10 +539,10 @@ customers.load()
                 :aria-checked="mode === 'simulate'"
                 class="flex items-center gap-1 rounded-sm px-2 py-1"
                 :class="mode === 'simulate' ? 'bg-surface text-fg elev-raised' : 'text-fg-subtle'"
-                title="جرّب كيف يفهم المساعد ردود العملاء"
+                :title="t('guard.inbox.asCustomerTitle')"
                 @click="mode = 'simulate'"
               >
-                <FlaskConical class="h-3 w-3" aria-hidden="true" /> كأنك العميل
+                <FlaskConical class="h-3 w-3" aria-hidden="true" /> {{ t('guard.inbox.asCustomer') }}
               </button>
             </div>
           </div>
@@ -561,10 +554,13 @@ customers.load()
               class="border-border bg-surface-sunken text-fg placeholder:text-fg-faint focus:border-fg [field-sizing:content] max-h-32 min-h-[2.5rem] flex-1 resize-none rounded-[var(--radius-md)] border px-3 py-2 text-sm"
               :placeholder="
                 mode === 'staff'
-                  ? `اكتب ردك إلى ${selected.view?.customer?.name?.split(' ')[0] ?? 'العميل'}…`
-                  : 'اكتب كأنك العميل لترى كيف يفهمه المساعد…'
+                  ? t('guard.inbox.replyPh', {
+                      name:
+                        selected.view?.customer?.name?.split(' ')[0] ?? t('guard.inbox.theCustomer'),
+                    })
+                  : t('guard.inbox.simulatePh')
               "
-              :aria-label="mode === 'staff' ? 'رد الفريق' : 'رد العميل التجريبي'"
+              :aria-label="mode === 'staff' ? t('guard.inbox.teamAria') : t('guard.inbox.simulateAria')"
               @keydown="onKey"
             />
             <button
@@ -578,19 +574,16 @@ customers.load()
                   : 'bg-surface-sunken text-fg-faint'
               "
               :disabled="!draft.trim() || sending"
-              :aria-label="mode === 'staff' ? 'إرسال' : 'أرسل كأنك العميل'"
+              :aria-label="mode === 'staff' ? t('guard.inbox.send') : t('guard.inbox.sendAsCustomer')"
             >
               <Send class="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
             </button>
           </form>
           <p class="text-fg-faint mt-1.5 text-[11px]">
-            <template v-if="mode === 'staff'"
-              >يصل الرد للعميل على واتساب باسم {{ business.name }}. Enter للإرسال، Shift+Enter لسطر
-              جديد.</template
-            >
-            <template v-else
-              >تجريبي: يُعامل النص كرد من العميل، ويتصرف المساعد كما يفعل حقيقةً.</template
-            >
+            <template v-if="mode === 'staff'">{{
+              t('guard.inbox.staffHint', { business: business.name })
+            }}</template>
+            <template v-else>{{ t('guard.inbox.simulateHint') }}</template>
           </p>
         </footer>
       </template>
@@ -600,7 +593,7 @@ customers.load()
     <aside
       v-if="selected"
       class="border-border hidden min-h-0 overflow-y-auto border-s p-4 2xl:block"
-      aria-label="تفاصيل العميل والحجز"
+      :aria-label="t('guard.inbox.contextLabel')"
     >
       <div class="mb-5 text-center">
         <span
@@ -615,8 +608,8 @@ customers.load()
             v-if="selected.view?.customer"
             :href="`tel:${selected.view.customer.phone}`"
             class="border-border text-fg-muted hover:text-fg grid h-9 w-9 place-items-center rounded-full border"
-            aria-label="اتصال"
-            title="اتصال"
+            :aria-label="t('guard.call')"
+            :title="t('guard.call')"
             ><Phone class="h-4 w-4" aria-hidden="true"
           /></a>
           <a
@@ -625,8 +618,8 @@ customers.load()
             target="_blank"
             rel="noopener"
             class="border-border text-fg-muted hover:text-fg grid h-9 w-9 place-items-center rounded-full border"
-            aria-label="فتح واتساب"
-            title="فتح واتساب"
+            :aria-label="t('guard.openWhatsapp')"
+            :title="t('guard.openWhatsapp')"
             ><MessageCircle class="h-4 w-4" aria-hidden="true"
           /></a>
         </div>
@@ -637,11 +630,11 @@ customers.load()
         class="border-border mb-5 grid grid-cols-2 rounded-[var(--radius-md)] border"
       >
         <div class="border-border border-e p-3 text-center">
-          <dt class="text-fg-subtle text-[11px]">زيارات</dt>
+          <dt class="text-fg-subtle text-[11px]">{{ t('guard.inbox.visits') }}</dt>
           <dd class="text-fg font-bold" data-numeric>{{ history.visits }}</dd>
         </div>
         <div class="p-3 text-center">
-          <dt class="text-fg-subtle text-[11px]">غياب</dt>
+          <dt class="text-fg-subtle text-[11px]">{{ t('guard.inbox.noShows') }}</dt>
           <dd
             class="font-bold"
             :class="history.noShows ? 'text-danger-700' : 'text-fg'"
@@ -653,20 +646,20 @@ customers.load()
       </dl>
 
       <div v-if="selected.booking" class="space-y-3">
-        <p class="text-fg-subtle text-xs font-semibold">الحجز</p>
+        <p class="text-fg-subtle text-xs font-semibold">{{ t('guard.inbox.booking') }}</p>
         <div class="border-border space-y-2 rounded-[var(--radius-md)] border p-3 text-sm">
           <p class="text-fg font-semibold">{{ selected.view?.service?.name }}</p>
           <p class="text-fg-muted text-xs" data-numeric>
             {{ relativeDayTime(selected.booking.startAt) }} · {{ selected.view?.resource?.name }}
           </p>
           <p class="flex items-center justify-between text-xs">
-            <span class="text-fg-subtle">الحالة</span>
+            <span class="text-fg-subtle">{{ t('guard.inbox.status') }}</span>
             <span class="text-fg font-semibold">{{
               BOOKING_STATUS[selected.booking.status].label
             }}</span>
           </p>
           <p v-if="risk" class="flex items-center justify-between text-xs">
-            <span class="text-fg-subtle">احتمال الغياب</span>
+            <span class="text-fg-subtle">{{ t('guard.inbox.risk') }}</span>
             <span
               class="font-semibold"
               :class="
@@ -687,14 +680,14 @@ customers.load()
           class="btn-brand flex w-full items-center justify-center gap-1.5 rounded-[var(--radius-md)] py-2 text-sm font-bold"
           @click="confirmIt"
         >
-          <Check class="h-4 w-4" aria-hidden="true" /> أكّد الحجز
+          <Check class="h-4 w-4" aria-hidden="true" /> {{ t('guard.inbox.confirmBooking') }}
         </button>
         <button
           type="button"
           class="border-border text-fg hover:bg-surface-hover flex w-full items-center justify-center gap-1.5 rounded-[var(--radius-md)] border py-2 text-sm font-semibold"
           @click="emit('openBooking', selected.bookingId)"
         >
-          <ExternalLink class="h-4 w-4" aria-hidden="true" /> افتح الحجز
+          <ExternalLink class="h-4 w-4" aria-hidden="true" /> {{ t('guard.inbox.openBooking') }}
         </button>
       </div>
     </aside>

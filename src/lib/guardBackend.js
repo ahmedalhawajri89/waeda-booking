@@ -4,6 +4,7 @@ import { understandReply } from './replyRules'
 import { generateSlots, hasConflict } from './availability'
 import { slotTaken } from './waitlist'
 import { dayLabel, time } from './format'
+import { t } from '@/i18n'
 
 /**
  * Carrying out what the guard decided, over plain arrays.
@@ -15,23 +16,24 @@ import { dayLabel, time } from './format'
  */
 
 const HISTORY = {
-  released: 'حُرّر الموعد لعدم تأكيد الحضور',
-  customer_confirmed: 'أكّد العميل حضوره برسالة',
-  confirmed: 'تم تأكيد الحجز',
-  cancelled: 'ألغى العميل الحجز برسالة',
-  late: 'أبلغ العميل أنه سيتأخر',
+  released: t('guard.history.released'),
+  customer_confirmed: t('guard.history.customer_confirmed'),
+  confirmed: t('guard.history.confirmed'),
+  cancelled: t('guard.history.cancelled'),
+  late: t('guard.history.late'),
 }
 
 function context(booking, customers, services) {
   return {
-    name: customers.find((c) => c.id === booking.customerId)?.name ?? 'عميلنا',
-    service: services.find((s) => s.id === booking.serviceId)?.name ?? 'الخدمة',
+    name: customers.find((c) => c.id === booking.customerId)?.name ?? t('guard.msg.someone'),
+    service: services.find((s) => s.id === booking.serviceId)?.name ?? t('guard.msg.theService'),
     startAt: booking.startAt,
     depositMinor: depositFor(booking.priceMinor),
   }
 }
 
-const nameOf = (customers, id) => customers.find((c) => c.id === id)?.name ?? 'عميلنا'
+const nameOf = (customers, id) =>
+  customers.find((c) => c.id === id)?.name ?? t('guard.msg.someone')
 
 function message(bookingId, direction, template, body, at, extra = {}) {
   return { id: crypto.randomUUID(), bookingId, direction, template, body, at, ...extra }
@@ -223,14 +225,17 @@ export function applyReply({
       ack = null
     } else {
       // Picking a time is answering: the guard must not release it for silence.
-      next = withEvent(b, 'customer_confirmed', at, {}, 'اختار العميل موعده الجديد برسالة')
+      next = withEvent(b, 'customer_confirmed', at, {}, t('guard.history.chose'))
       next = withEvent(
         next,
         'rescheduled',
         at,
         // The business has not seen the new time yet.
         { startAt: target, endAt: end, acknowledgedAt: null },
-        `أعاد العميل جدولة الحجز من ${dayLabel(b.startAt)} ${time(b.startAt)} إلى ${dayLabel(target)} ${time(target)}`,
+        t('guard.history.rescheduled', {
+          from: `${dayLabel(b.startAt)} ${time(b.startAt)}`,
+          to: `${dayLabel(target)} ${time(target)}`,
+        }),
       )
       ack = 'ack_rescheduled'
     }
@@ -331,8 +336,8 @@ export function applyOfferReply({
         createdAt: at,
         updatedAt: at,
         history: [
-          { at, type: 'created', summary: 'حُجز من موعد متفرّغ عبر مساعد الحضور' },
-          { at, type: 'confirmed', summary: 'تم تأكيد الحجز' },
+          { at, type: 'created', summary: t('guard.history.refilled') },
+          { at, type: 'confirmed', summary: t('guard.history.confirmed') },
         ],
       }
       if (offer.payload?.entryId) {

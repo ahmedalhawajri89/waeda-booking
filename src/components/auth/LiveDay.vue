@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Check, Clock, RefreshCw, Send, X } from 'lucide-vue-next'
 import { NUMBER_LOCALE } from '@/lib/format'
 import { useTween } from '@/composables/useTween'
+import { t, tm } from '@/i18n'
 
 /**
  * The owner's morning, told by the product itself — beside the sign-in form,
@@ -17,11 +18,12 @@ import { useTween } from '@/composables/useTween'
  * States per row: waiting → sent → confirmed, or cancelled → refilled.
  */
 
+const PEOPLE = tm('auth.liveDay.rows')
 const ROWS = [
-  { time: '9:00', name: 'منيرة', service: 'تنظيف بشرة', price: 220 },
-  { time: '10:30', name: 'عبدالله', service: 'استشارة', price: 150 },
-  { time: '12:00', name: 'ريما', service: 'جلسة ليزر', price: 450, refill: 'هدى' },
-  { time: '4:00', name: 'فيصل', service: 'استشارة', price: 150 },
+  { time: '9:00', ...PEOPLE[0], price: 220 },
+  { time: '10:30', ...PEOPLE[1], price: 150 },
+  { time: '12:00', ...PEOPLE[2], price: 450 },
+  { time: '4:00', ...PEOPLE[3], price: 150 },
 ]
 
 /** [ms, row, state]: one day's story, in the order the morning lives it. */
@@ -109,11 +111,11 @@ onBeforeUnmount(() => {
 })
 
 const STATUS = {
-  waiting: { label: 'لم يُذكَّر بعد', tone: 'text-fg-subtle', icon: Clock },
-  sent: { label: 'بانتظار الرد', tone: 'text-warning-700', icon: Clock },
-  confirmed: { label: 'مؤكد', tone: 'text-success-700', icon: Check },
-  cancelled: { label: 'ألغت', tone: 'text-fg-subtle', icon: X },
-  refilled: { label: 'مؤكد', tone: 'text-success-700', icon: Check },
+  waiting: { label: t('auth.liveDay.status.waiting'), tone: 'text-fg-subtle', icon: Clock },
+  sent: { label: t('auth.liveDay.status.sent'), tone: 'text-warning-700', icon: Clock },
+  confirmed: { label: t('auth.liveDay.status.confirmed'), tone: 'text-success-700', icon: Check },
+  cancelled: { label: t('auth.liveDay.status.cancelled'), tone: 'text-fg-subtle', icon: X },
+  refilled: { label: t('auth.liveDay.status.confirmed'), tone: 'text-success-700', icon: Check },
 }
 </script>
 
@@ -123,13 +125,13 @@ const STATUS = {
       <!-- header: the day, and how much of it is settled -->
       <div class="mb-4 flex items-center justify-between gap-4">
         <div>
-          <p class="text-fg font-bold">مواعيد اليوم</p>
-          <p class="text-fg-subtle text-xs">قبل أن تفتح الباب</p>
+          <p class="text-fg font-bold">{{ t('auth.liveDay.title') }}</p>
+          <p class="text-fg-subtle text-xs">{{ t('auth.liveDay.sub') }}</p>
         </div>
         <div class="flex items-center gap-2.5">
-          <span class="text-fg-muted text-xs font-semibold" data-numeric
-            >{{ settled }} من {{ ROWS.length }} مؤكدة</span
-          >
+          <span class="text-fg-muted text-xs font-semibold" data-numeric>{{
+            t('auth.liveDay.settled', { n: settled, total: ROWS.length })
+          }}</span>
           <svg viewBox="0 0 36 36" class="h-9 w-9 -rotate-90">
             <circle cx="18" cy="18" :r="R" class="stroke-border" fill="none" stroke-width="3.5" />
             <circle
@@ -174,7 +176,7 @@ const STATUS = {
               <span class="text-fg-subtle block truncate text-xs">
                 {{ r.service }}
                 <span v-if="states[i] === 'refilled'" class="text-primary-fg font-semibold">
-                  · من قائمة الانتظار
+                  {{ t('auth.liveDay.fromWaitlist') }}
                 </span>
               </span>
             </span>
@@ -204,9 +206,10 @@ const STATUS = {
 
       <!-- what the morning kept -->
       <div class="border-border mt-4 flex items-baseline justify-between border-t pt-4">
-        <span class="text-fg-subtle text-xs font-semibold">حماه المساعد اليوم</span>
+        <span class="text-fg-subtle text-xs font-semibold">{{ t('auth.liveDay.kept') }}</span>
         <span class="text-fg font-display text-2xl font-bold" data-numeric>
-          {{ sar.format(shown) }} <span class="text-fg-subtle text-sm font-medium">ر.س</span>
+          {{ sar.format(shown) }}
+          <span class="text-fg-subtle text-sm font-medium">{{ t('auth.liveDay.currency') }}</span>
         </span>
       </div>
     </div>

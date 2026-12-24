@@ -24,6 +24,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import ResourceDay from '@/components/booking/ResourceDay.vue'
+import { t } from '@/i18n'
 
 /**
  * The working surface, read in the order the morning asks it:
@@ -51,26 +52,26 @@ const next = computed(() => store.upcoming.slice(0, 4))
 const nextRows = computed(() =>
   next.value.map((b, i) => {
     const day = relativeDay(b.startAt)
-    const prev = i ? relativeDay(next.value[i - 1].startAt) : 'اليوم'
+    const prev = i ? relativeDay(next.value[i - 1].startAt) : t('app.today.todayWord')
     return { b, day: day !== prev ? day : null }
   }),
 )
 const occupancy = computed(() => store.occupancyToday)
 
 const KPIS = computed(() => [
-  { label: 'مواعيد اليوم', value: live.value.length },
+  { label: t('app.today.kpiToday'), value: live.value.length },
   {
-    label: 'المؤكدة',
+    label: t('app.today.kpiConfirmed'),
     value: live.value.filter((b) => b.status === 'confirmed' || b.status === 'completed').length,
   },
   {
-    label: 'بانتظار التأكيد',
+    label: t('app.today.kpiPending'),
     value: live.value.filter((b) => b.status === 'pending').length,
     warn: true,
   },
   // On a phone four numbers are enough; the rest wait for a wider screen.
-  { label: 'الإشغال', value: `${Math.round(occupancy.value.ratio * 100)}%`, wide: true },
-  { label: 'المتوقع اليوم', value: money(live.value.reduce((s, b) => s + b.priceMinor, 0)) },
+  { label: t('app.today.kpiOccupancy'), value: `${Math.round(occupancy.value.ratio * 100)}%`, wide: true },
+  { label: t('app.today.kpiExpected'), value: money(live.value.reduce((s, b) => s + b.priceMinor, 0)) },
 ])
 
 /**
@@ -81,8 +82,8 @@ function close(booking, status) {
   const before = clone(booking)
   store.setStatus(booking.id, status)
   const name = store.hydrate(booking).customer?.name ?? ''
-  toast.success(status === 'completed' ? `سُجّل حضور ${name}` : `سُجّل غياب ${name}`, {
-    action: { label: 'تراجع', onClick: () => store.restore(before) },
+  toast.success(status === 'completed' ? t('app.today.arrivedToast', { name }) : t('app.today.noShowToast', { name }), {
+    action: { label: t('app.today.undo'), onClick: () => store.restore(before) },
   })
 }
 
@@ -94,14 +95,14 @@ const url = computed(() => `${window.location.origin}/b/${auth.user?.orgSlug || 
 async function copyLink() {
   try {
     await navigator.clipboard.writeText(url.value)
-    toast.success('نُسخ رابط صفحة الحجز')
+    toast.success(t('app.today.linkCopied'))
   } catch {
-    toast.error('تعذّر النسخ')
+    toast.error(t('app.today.copyFailed'))
   }
 }
 const shareUrl = computed(
   () =>
-    `https://wa.me/?text=${encodeURIComponent(`احجز موعدك في ${business.name}:\n${url.value}`)}`,
+    `https://wa.me/?text=${encodeURIComponent(t('app.today.whatsappText', { name: business.name, url: url.value }))}`,
 )
 </script>
 
@@ -116,12 +117,12 @@ const shareUrl = computed(
       <EmptyState
         variant="error"
         :icon="TriangleAlert"
-        title="تعذّر تحميل جدول اليوم"
+        :title="t('app.today.loadFailed')"
         :description="store.error"
       >
         <template #action>
           <BaseButton variant="primary" :icon="RefreshCw" @click="store.load(true)">
-            أعد المحاولة
+            {{ t('app.today.retry') }}
           </BaseButton>
         </template>
       </EmptyState>
@@ -134,9 +135,9 @@ const shareUrl = computed(
       >
         <CalendarCheck class="h-6 w-6" aria-hidden="true" />
       </span>
-      <h2 class="font-display text-fg mb-2 text-xl font-bold">لا حجوزات بعد</h2>
+      <h2 class="font-display text-fg mb-2 text-xl font-bold">{{ t('app.today.emptyTitle') }}</h2>
       <p class="text-fg-muted mb-6">
-        شارك رابط صفحة الحجز مع عملائك، وكل حجز يظهر هنا في جدول اليوم. أو أضف أول موعد بنفسك.
+        {{ t('app.today.emptyText') }}
       </p>
       <div
         class="border-border bg-surface-sunken mx-auto mb-4 flex max-w-md items-center gap-2 rounded-[var(--radius-md)] border p-1.5 ps-3"
@@ -149,7 +150,7 @@ const shareUrl = computed(
           class="bg-surface text-fg hover:bg-surface-hover flex items-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-sm font-semibold"
           @click="copyLink"
         >
-          <Copy class="h-4 w-4" aria-hidden="true" /> نسخ
+          <Copy class="h-4 w-4" aria-hidden="true" /> {{ t('app.today.copy') }}
         </button>
       </div>
       <div class="flex flex-wrap justify-center gap-2">
@@ -159,9 +160,9 @@ const shareUrl = computed(
           rel="noopener"
           class="border-border bg-surface text-fg hover:bg-surface-hover flex items-center gap-2 rounded-[var(--radius-md)] border px-4 py-2.5 text-sm font-bold"
         >
-          <MessageCircle class="h-4 w-4" aria-hidden="true" /> شارك على واتساب
+          <MessageCircle class="h-4 w-4" aria-hidden="true" /> {{ t('app.today.whatsapp') }}
         </a>
-        <BaseButton variant="primary" @click="emit('createAt', null)">أضف موعداً</BaseButton>
+        <BaseButton variant="primary" @click="emit('createAt', null)">{{ t('app.today.addFirst') }}</BaseButton>
       </div>
     </div>
 
@@ -188,7 +189,7 @@ const shareUrl = computed(
           class="border-border bg-surface hover:border-border-strong hidden rounded-[var(--radius-lg)] border px-4 py-3 transition-colors sm:block"
         >
           <dt class="text-fg-subtle flex items-center gap-1 text-xs">
-            <ShieldCheck class="text-primary-fg h-3.5 w-3.5" aria-hidden="true" /> حماه المساعد
+            <ShieldCheck class="text-primary-fg h-3.5 w-3.5" aria-hidden="true" /> {{ t('app.today.protected') }}
           </dt>
           <dd class="font-display text-fg mt-0.5 text-xl font-bold" data-numeric>
             {{ money(protectedTotal) }}
@@ -200,12 +201,12 @@ const shareUrl = computed(
         <!-- the day, one column per person -->
         <section class="surface min-w-0 overflow-hidden" aria-labelledby="day-h">
           <header class="border-border flex items-center justify-between border-b px-4 py-3">
-            <h2 id="day-h" class="text-fg text-sm font-bold">جدول اليوم</h2>
+            <h2 id="day-h" class="text-fg text-sm font-bold">{{ t('app.today.schedule') }}</h2>
             <RouterLink
               to="/app/calendar"
               class="text-fg-subtle hover:text-fg flex items-center gap-1 text-xs font-semibold"
             >
-              التقويم الكامل <ArrowLeft class="h-3.5 w-3.5 ltr:rotate-180" aria-hidden="true" />
+              {{ t('app.today.fullCalendar') }} <ArrowLeft class="h-3.5 w-3.5 ltr:rotate-180" aria-hidden="true" />
             </RouterLink>
           </header>
           <ResourceDay
@@ -224,7 +225,7 @@ const shareUrl = computed(
           <section class="surface overflow-hidden" aria-labelledby="att-h">
             <header class="border-border flex items-center justify-between border-b px-4 py-3">
               <h2 id="att-h" class="text-fg flex items-center gap-2 text-sm font-bold">
-                يحتاج إجراء
+                {{ t('app.today.needsAction') }}
                 <span
                   v-if="attention.length"
                   class="bg-warning-100 text-warning-700 rounded-full px-2 py-0.5 text-xs"
@@ -236,11 +237,11 @@ const shareUrl = computed(
                 v-if="attention.length > 5"
                 to="/app/bookings?filter=attention"
                 class="text-fg-subtle hover:text-fg text-xs font-semibold"
-                >عرض الكل</RouterLink
+                >{{ t('app.today.seeAll') }}</RouterLink
               >
             </header>
             <p v-if="!attention.length" class="text-fg-subtle px-4 py-6 text-center text-sm">
-              لا شيء ينتظرك الآن.
+              {{ t('app.today.nothingWaiting') }}
             </p>
             <ul v-else class="divide-border divide-y">
               <li
@@ -279,21 +280,21 @@ const shareUrl = computed(
                   v-if="item.reason === 'overdue_completion'"
                   class="flex shrink-0 gap-1"
                   role="group"
-                  :aria-label="`حضور ${store.hydrate(item.booking).customer?.name ?? ''}`"
+                  :aria-label="t('app.today.attendanceOf', { name: store.hydrate(item.booking).customer?.name ?? '' })"
                 >
                   <button
                     type="button"
                     class="border-border text-success-700 hover:bg-success-50 rounded-[var(--radius-sm)] border px-2 py-1 text-xs font-semibold"
                     @click="close(item.booking, 'completed')"
                   >
-                    حضر
+                    {{ t('app.today.arrived') }}
                   </button>
                   <button
                     type="button"
                     class="border-border text-danger-700 hover:bg-danger-50 rounded-[var(--radius-sm)] border px-2 py-1 text-xs font-semibold"
                     @click="close(item.booking, 'no_show')"
                   >
-                    لم يحضر
+                    {{ t('app.today.noShow') }}
                   </button>
                 </div>
                 <button
@@ -302,7 +303,7 @@ const shareUrl = computed(
                   class="border-border text-fg hover:bg-surface shrink-0 rounded-[var(--radius-sm)] border px-2 py-1 text-xs font-semibold"
                   @click="store.acknowledge(item.booking.id)"
                 >
-                  استلمت
+                  {{ t('app.today.acknowledge') }}
                 </button>
               </li>
             </ul>
@@ -310,10 +311,10 @@ const shareUrl = computed(
 
           <section class="surface overflow-hidden" aria-labelledby="next-h">
             <header class="border-border border-b px-4 py-3">
-              <h2 id="next-h" class="text-fg text-sm font-bold">التالي</h2>
+              <h2 id="next-h" class="text-fg text-sm font-bold">{{ t('app.today.next') }}</h2>
             </header>
             <p v-if="!next.length" class="text-fg-subtle px-4 py-6 text-center text-sm">
-              لا مواعيد قادمة.
+              {{ t('app.today.noUpcoming') }}
             </p>
             <ul v-else class="divide-border divide-y">
               <li v-for="{ b, day } in nextRows" :key="b.id">

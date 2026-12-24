@@ -2,6 +2,7 @@
 import { Plus } from 'lucide-vue-next'
 import SectionHeading from './SectionHeading.vue'
 import { MESSAGE_PACK, TRIAL_DAYS } from '@/data/plans'
+import { t, tm } from '@/i18n'
 
 /**
  * Native <details>/<summary>, not a hand-rolled accordion.
@@ -15,41 +16,20 @@ import { MESSAGE_PACK, TRIAL_DAYS } from '@/data/plans'
  * unsupported the panels simply all open independently, which is a fine
  * fallback.
  */
-const FAQ = [
-  {
-    q: 'هل أحتاج خبرة تقنية؟',
-    a: 'لا. تضيف خدماتك ومدة كل خدمة وساعات عملك مرة واحدة، والنظام يحسب الأوقات المتاحة بعدها. ويمكنك البدء في نفس اليوم.',
-  },
-  {
-    q: 'كيف يعمل التذكير على الواتساب؟',
-    a: 'قبل الموعد بالوقت الذي تحدده، تصل العميل رسالة تطلب التأكيد. إذا ردّ بالتأكيد يتحدّث الحجز في تقويمك، وإذا لم يرد يظهر لك لتتصل به.',
-  },
-  {
-    q: 'ماذا يحدث إذا ألغى العميل؟',
-    a: 'يلغي بنفسه من رابط حجزه، فيعود الوقت متاحاً فوراً. وإذا كان عندك قائمة انتظار لذلك اليوم، يُعرض الوقت على من فيها، وأول من يوافق يأخذه.',
-  },
-  {
-    q: 'هل يناسب منشأة فيها أكثر من موظف أو غرفة؟',
-    a: 'نعم. لكل موظف وغرفة وطاولة جدول مستقل، وتحدد أي خدمة يقدمها كل واحد. لا يمكن حجز نفس الوقت مرتين على نفس الشخص أو المكان.',
-  },
-  {
-    q: 'هل أستطيع أخذ عربون؟',
-    a: 'تسجّل حالة الدفع مع كل حجز: غير مدفوع، عربون، مدفوع، أو مسترجع. والدفع الإلكتروني المباشر من صفحة الحجز قادم قريباً.',
-  },
-  {
-    q: 'ما الذي يحدث إذا انتهت رسائل الواتساب في باقتي، أو انتهت التجربة؟',
-    // From the plans themselves, so the answer cannot drift from the prices.
-    a: `الحجوزات لا تتوقف أبداً. إذا انتهت رسائل الشهر يتوقف التذكير فقط حتى الشهر التالي، أو تضيف ${MESSAGE_PACK.messages} رسالة بـ${MESSAGE_PACK.priceMinor / 100} ريالاً. وبعد التجربة (${TRIAL_DAYS} يوماً) تنتقل منشأتك للباقة المجانية تلقائياً، دون أن نسحب أي مبلغ، ما لم تختر باقة.`,
-  },
-]
+const PARAMS = { n: MESSAGE_PACK.messages, price: MESSAGE_PACK.priceMinor / 100, days: TRIAL_DAYS }
+const FAQ = tm('home.faq.items').map((item, i) => ({
+  q: item.q,
+  // From the plans themselves, so the answer cannot drift from the prices.
+  a: t(`home.faq.items.${i}.a`, PARAMS),
+}))
 </script>
 
 <template>
   <section id="faq" class="section bg-surface">
     <div class="section-inner grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16">
       <SectionHeading
-        title="أسئلة أصحاب المنشآت"
-        lede="وإن لم تجد سؤالك، جرّب النظام بنفسك. لا يحتاج تسجيلاً."
+        :title="t('home.faq.title')"
+        :lede="t('home.faq.lede')"
         align="start"
         sticky
       />

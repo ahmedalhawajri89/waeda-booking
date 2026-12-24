@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { isDemoBackend, repository } from '@/data/repository'
 import { effectivePlan, planByKey, trialDaysLeft } from '@/data/plans'
+import { t } from '@/i18n'
 
 /**
  * The business's own plan, as the console shows it: what it is on, how much
@@ -44,20 +45,20 @@ export const useSubscriptionStore = defineStore('subscription', () => {
     if (messagesLeft.value === 0)
       return {
         tone: 'danger',
-        text: 'انتهت رسائل واتساب لهذا الشهر: المساعد متوقف عن التذكير، والحجز مستمر.',
-        action: 'أضف رسائل',
+        text: t('plans.alert.outOfMessages'),
+        action: t('plans.alert.addMessages'),
       }
     if (inTrial.value && daysLeft.value <= 3)
       return {
         tone: 'warning',
-        text: `تنتهي تجربتك بعد ${daysLeft.value === 1 ? 'يوم واحد' : `${daysLeft.value} أيام`}، ثم تنتقل للباقة المجانية.`,
-        action: 'اختر باقتك',
+        text: t('plans.alert.trialEnding', { n: daysLeft.value }),
+        action: t('plans.alert.choosePlan'),
       }
     if (messageShare.value >= 0.8)
       return {
         tone: 'warning',
-        text: `بقي ${messagesLeft.value} رسالة لهذا الشهر.`,
-        action: 'أضف رسائل',
+        text: t('plans.alert.lowMessages', { n: messagesLeft.value }),
+        action: t('plans.alert.addMessages'),
       }
     return null
   })

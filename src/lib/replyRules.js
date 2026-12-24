@@ -66,6 +66,58 @@ const HOUR = new RegExp(
   'u',
 )
 
+/* English. A customer may answer in either language whatever the page is in,
+ * so these are read alongside the Arabic lists, never instead of them. None
+ * of them can match Arabic text, so the Arabic readings above are unchanged. */
+const AP = "['’]?"
+const CONFIRM_EN = new RegExp(
+  String.raw`^(yes|yeah|yep|yup|sure|ok|okay|k|kk|fine|great|perfect|confirm|confirmed|of course|definitely|sounds good|no problem|no worries|see you|will do|alright|all right|got it)(?=$|[\s.!,?])` +
+    String.raw`|\b(i${AP}ll be there|i will be there|i${AP}m coming|im coming|i confirm|on my way|count me in|won${AP}t be late|see you (then|there|soon|tomorrow))\b`,
+  'i',
+)
+const CANCEL_EN = new RegExp(
+  String.raw`(?<!(don${AP}t|do not|not)\s)\bcancel\w*` +
+    String.raw`|\b(can${AP}t|cannot|can not|won${AP}t|will not|unable to)\s+(make it|come|attend|be able to)` +
+    String.raw`|\bnot (coming|going to make it)\b`,
+  'i',
+)
+const NO_EN = /^(nope|nah|no thanks|no thank you)$/i
+const LATE_EN = new RegExp(
+  String.raw`\b(running late|running behind|minutes? late|mins? late|bit late|little late|i${AP}m late|delayed)\b` +
+    String.raw`|(?<!(won${AP}t|will not|not|never)\s)\bbe late\b`,
+  'i',
+)
+const CHANGE_EN = new RegExp(
+  String.raw`\b(re-?schedul\w*|move|moving|change|changing|postpone|push it|push back|another (time|day|slot)|different (time|day|slot)|other time|new time|rebook|switch|how about|what about|(can|could) we (do|make it))\b`,
+  'i',
+)
+/** Longest phrase first, as above: "day after tomorrow" is not "tomorrow". */
+const RELATIVE_EN = [
+  [/\bday after tomorrow\b/i, 2],
+  [/\b(tomorrow|tmrw|tmr|tomorow)\b/i, 1],
+  [/\b(today|tonight)\b/i, 0],
+]
+const WEEKDAYS_EN = [
+  [/\b(sunday|sun)\b/i, 0],
+  [/\b(monday|mon)\b/i, 1],
+  [/\b(tuesday|tues|tue)\b/i, 2],
+  [/\b(wednesday|wed)\b/i, 3],
+  [/\b(thursday|thurs|thur|thu)\b/i, 4],
+  [/\b(friday|fri)\b/i, 5],
+  [/\b(saturday|sat)\b/i, 6],
+]
+const PARTS_EN = [
+  [/\b(morning|early)\b/i, [9 * H, 12 * H]],
+  [/\b(noon|midday|lunchtime|lunch time)\b/i, [12 * H, 15 * H]],
+  [/\bafternoon\b/i, [12 * H, 18 * H]],
+  [/\b(evening|tonight|night|maghrib)\b/i, [17 * H, 21 * H]],
+]
+// "at 5", "5pm", "after 6 pm": the word or the suffix is what says it is a time.
+const HOUR_EN = new RegExp(
+  String.raw`\b(at|after|before|around)?\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|a\.m\.?|pm|p\.m\.?|o${AP}clock)?(?=$|[\s.!,?])`,
+  'i',
+)
+
 /**
  * @param {string} text
  * @param {{ now?: Date, offered?: number }} [ctx] `offered`: how many times an
@@ -87,9 +139,12 @@ export function understandReply(text, ctx = {}) {
   if (t === '3') return { intent: 'reschedule' }
 
   const when = readWhen(t, now)
-  if (CHANGE.test(t)) return { intent: 'reschedule', ...when }
+  if (CHANGE.test(t) || CHANGE_EN.test(t)) return { intent: 'reschedule', ...when }
   if (NO.test(t) || CANCEL.test(t.replace(NO_LEAD, ''))) return { intent: 'cancel' }
-  if (CONFIRM.test(t)) return { intent: 'confirm' }
+  if (NO_EN.test(t) || CANCEL_EN.test(t)) return { intent: 'cancel' }
+  // "Yes, but I'll be 10 minutes late" is a late, not a plain yes.
+  if (LATE_EN.test(t)) return { intent: 'late' }
+  if (CONFIRM.test(t) || CONFIRM_EN.test(t)) return { intent: 'confirm' }
   if (LATE.test(t)) return { intent: 'late' }
   // A day or a time of day on its own — "الخميس العصر" — is a request to move.
   if (when.day || when.window || when.time !== undefined) return { intent: 'reschedule', ...when }
@@ -105,14 +160,14 @@ function readWhen(t, now) {
   const out = {}
 
   let offset = null
-  for (const [re, days] of RELATIVE) {
+  for (const [re, days] of [...RELATIVE, ...RELATIVE_EN]) {
     if (re.test(t)) {
       offset = days
       break
     }
   }
   if (offset === null) {
-    for (const [re, weekday] of WEEKDAYS) {
+    for (const [re, weekday] of [...WEEKDAYS, ...WEEKDAYS_EN]) {
       if (re.test(t)) {
         // The next one to come — today's own weekday means next week.
         offset = (weekday - now.getDay() + 7) % 7 || 7
@@ -122,7 +177,7 @@ function readWhen(t, now) {
   }
   if (offset !== null) out.day = format(addDays(startOfDay(now), offset), 'yyyy-MM-dd')
 
-  for (const [re, window] of PARTS) {
+  for (const [re, window] of [...PARTS, ...PARTS_EN]) {
     if (re.test(t)) {
       out.window = window
       break
@@ -146,6 +201,37 @@ function readWhen(t, now) {
         hour += 12
       }
       out.time = hour * H + minute
+    }
+  }
+
+  // English: only with a word or suffix that marks a time, or a day or part
+  // of day beside it, as above. "after 6pm" asks for the evening from six on,
+  // "before 5" for anything up to five, rather than for one exact time.
+  const e = HOUR_EN.exec(t)
+  const cue = e && (e[1] || e[4])
+  if (e && (cue || (out.time === undefined && (out.day || out.window)))) {
+    let hour = Number(e[2])
+    const minute = Number(e[3] ?? 0)
+    const suffix = (e[4] ?? '').toLowerCase()
+    if (hour <= 23 && minute < 60) {
+      if (suffix.startsWith('a')) {
+        if (hour === 12) hour = 0
+      } else if (suffix.startsWith('p') || (out.window && out.window[0] >= 12 * H)) {
+        if (hour < 12) hour += 12
+      } else if (hour >= 1 && hour <= 7) {
+        hour += 12
+      }
+      const at = hour * H + minute
+      const edge = (e[1] ?? '').toLowerCase()
+      if (edge === 'after') {
+        delete out.time
+        out.window = [at, 24 * H]
+      } else if (edge === 'before') {
+        delete out.time
+        out.window = [0, at]
+      } else {
+        out.time = at
+      }
     }
   }
   return out

@@ -27,6 +27,7 @@ import { initialOf } from '@/data/business'
 import { durationsOf, priceFor } from '@/lib/pricing'
 import { isConflict } from '@/data/errors'
 import { digitsOnly, toLatinDigits } from '@/lib/digits'
+import { t } from '@/i18n'
 
 /**
  * Operator create/reschedule on one wide surface, everything in view at once:
@@ -144,13 +145,13 @@ function firstOpenDay() {
 }
 
 const nameError = computed(() =>
-  touched.value && !name.value.trim() && !matched.value ? 'الاسم مطلوب' : undefined,
+  touched.value && !name.value.trim() && !matched.value ? t('ops.form.nameRequired') : undefined,
 )
 const phoneError = computed(() => {
   if (!touched.value) return undefined
   const digits = digitsOnly(phone.value)
-  if (digits.length === 0) return 'رقم الجوال مطلوب'
-  if (digits.length < 9) return 'رقم الجوال غير مكتمل'
+  if (digits.length === 0) return t('ops.form.phoneRequired')
+  if (digits.length < 9) return t('ops.form.phoneShort')
   return undefined
 })
 // Rescheduling only moves the time — the customer fields are not shown, so
@@ -287,10 +288,10 @@ async function submit() {
         resourceId: resourceId.value,
       })
       if (moved !== true) {
-        toast.error('هذا الوقت لم يعد متاحاً — اختر وقتاً آخر')
+        toast.error(t('ops.form.slotGone'))
         return
       }
-      toast.success('تمت إعادة الجدولة')
+      toast.success(t('ops.form.rescheduled'))
       emit('close')
       return
     }
@@ -309,17 +310,17 @@ async function submit() {
     if (repeatWeekly.value) {
       const { created, skipped } = await bookings.createWeekly(input, weeks.value)
       if (!created.length) throw Object.assign(new Error('all taken'), { status: 409 })
-      toast.success(`حُجز ${created.length} من ${weeks.value} أسابيع`, {
+      toast.success(t('ops.form.weeklyBooked', { n: created.length, weeks: weeks.value }), {
         description: skipped.length
-          ? `مشغول: ${skipped.map((d) => dayLabel(d)).join('، ')}`
-          : 'كل الأسابيع محجوزة بنفس الوقت',
+          ? t('ops.form.busy', { days: skipped.map((d) => dayLabel(d)).join(t('ops.form.listJoin')) })
+          : t('ops.form.allWeeks'),
       })
       emit('close')
       emit('created', created[0].id)
       return
     }
     const created = await bookings.create(input)
-    toast.success('تم إنشاء الحجز', { description: created.reference })
+    toast.success(t('ops.form.created'), { description: created.reference })
     emit('close')
     emit('created', created.id)
   } catch (e) {
@@ -327,8 +328,8 @@ async function submit() {
     // backend refused it; the drawer stays open so another time can be picked.
     toast.error(
       isConflict(e) || e?.status === 409
-        ? 'هذا الوقت لم يعد متاحاً — اختر وقتاً آخر'
-        : 'تعذّر إنشاء الحجز. حاول مرة أخرى.',
+        ? t('ops.form.slotGone')
+        : t('ops.form.createFailed'),
     )
   } finally {
     submitting.value = false
@@ -381,10 +382,10 @@ const optionsSet = computed(
  * already gone are left out; taken ones stay, struck through.
  */
 const PARTS = [
-  { key: 'night', label: 'بعد منتصف الليل', test: (h) => h < 5 },
-  { key: 'morning', label: 'صباحاً', test: (h) => h < 12 },
-  { key: 'noon', label: 'بعد الظهر', test: (h) => h < 17 },
-  { key: 'evening', label: 'مساءً', test: () => true },
+  { key: 'night', label: t('ops.form.parts.night'), test: (h) => h < 5 },
+  { key: 'morning', label: t('ops.form.parts.morning'), test: (h) => h < 12 },
+  { key: 'noon', label: t('ops.form.parts.noon'), test: (h) => h < 17 },
+  { key: 'evening', label: t('ops.form.parts.evening'), test: () => true },
 ]
 const slotGroups = computed(() => {
   const groups = []
@@ -421,8 +422,8 @@ const done = computed(() => ({
 
 /** What the button is still waiting for, said in the footer. */
 const missing = computed(() => {
-  if (!startAt.value) return 'اختر وقتاً لإكمال الحجز'
-  if (!done.value.who) return 'أدخل جوال العميل واسمه'
+  if (!startAt.value) return t('ops.form.pickTime')
+  if (!done.value.who) return t('ops.form.needCustomer')
   return ''
 })
 
@@ -439,9 +440,9 @@ const segment = (on) => [
 ]
 
 const PAYMENTS = [
-  { value: 'unpaid', label: 'غير مدفوع' },
-  { value: 'deposit_paid', label: 'عربون' },
-  { value: 'paid', label: 'مدفوع' },
+  { value: 'unpaid', label: t('ops.form.pay.unpaid') },
+  { value: 'deposit_paid', label: t('ops.form.pay.deposit_paid') },
+  { value: 'paid', label: t('ops.form.pay.paid') },
 ]
 </script>
 
@@ -457,19 +458,19 @@ const PAYMENTS = [
           ref="panel"
           role="dialog"
           aria-modal="true"
-          :aria-label="rescheduleId ? 'إعادة جدولة' : 'حجز جديد'"
+          :aria-label="rescheduleId ? t('ops.form.reschedule') : t('ops.form.newBooking')"
           class="elev-modal animate-pop-in bg-surface flex h-full w-full flex-col overflow-hidden sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-5xl sm:rounded-[var(--radius-xl)] lg:h-[min(720px,calc(100dvh-3rem))]"
         >
           <!-- head -->
           <header class="border-border flex items-center justify-between gap-4 border-b px-6 py-4">
             <div class="min-w-0">
               <h2 class="text-fg text-lg font-bold">
-                {{ rescheduleId ? 'إعادة جدولة' : 'حجز جديد' }}
+                {{ rescheduleId ? t('ops.form.reschedule') : t('ops.form.newBooking') }}
               </h2>
-              <p v-if="rescheduling" class="text-fg-subtle text-sm">اختر يوماً ووقتاً جديدين</p>
-              <p v-else class="text-fg-subtle text-sm">العميل والخدمة، ثم اليوم، ثم الوقت</p>
+              <p v-if="rescheduling" class="text-fg-subtle text-sm">{{ t('ops.form.rescheduleHint') }}</p>
+              <p v-else class="text-fg-subtle text-sm">{{ t('ops.form.newHint') }}</p>
             </div>
-            <IconButton :icon="X" label="إغلاق" data-autofocus @click="emit('close')" />
+            <IconButton :icon="X" :label="t('ops.form.close')" data-autofocus @click="emit('close')" />
           </header>
 
           <!-- three columns on a wide screen, one scroll on a phone -->
@@ -480,7 +481,7 @@ const PAYMENTS = [
             <div class="space-y-6 p-6 lg:overflow-y-auto">
               <!-- what is being moved, kept in view while the new time is picked -->
               <div v-if="rescheduling" data-current-booking>
-                <p class="text-fg-muted mb-2 text-xs font-semibold">الموعد الحالي</p>
+                <p class="text-fg-muted mb-2 text-xs font-semibold">{{ t('ops.form.current') }}</p>
                 <div class="border-border rounded-[var(--radius-lg)] border p-4">
                   <div class="flex items-center gap-3">
                     <span
@@ -500,7 +501,7 @@ const PAYMENTS = [
                   >
                     <CalendarClock class="text-fg-subtle h-4 w-4 shrink-0" aria-hidden="true" />
                     <span class="line-through decoration-1"
-                      >{{ dayLabel(rescheduling.startAt) }}، {{ time(rescheduling.startAt) }}</span
+                      >{{ t('ops.form.dayTime', { day: dayLabel(rescheduling.startAt), time: time(rescheduling.startAt) }) }}</span
                     >
                   </p>
                 </div>
@@ -511,11 +512,11 @@ const PAYMENTS = [
                   <span :class="stepClass(done.who)" aria-hidden="true">
                     <Check v-if="done.who" class="h-3.5 w-3.5" /><template v-else>1</template>
                   </span>
-                  <span class="text-fg text-sm font-bold">العميل</span>
+                  <span class="text-fg text-sm font-bold">{{ t('ops.form.customer') }}</span>
                 </legend>
                 <BaseInput
                   v-model="phone"
-                  label="رقم الجوال"
+                  :label="t('ops.form.phone')"
                   type="tel"
                   :icon="Phone"
                   ltr
@@ -526,11 +527,11 @@ const PAYMENTS = [
                 <BaseInput
                   v-if="!matched"
                   v-model="name"
-                  label="اسم العميل"
+                  :label="t('ops.form.name')"
                   :icon="User"
                   required
                   :error="nameError"
-                  placeholder="الاسم الكامل"
+                  :placeholder="t('ops.form.namePlaceholder')"
                 />
                 <!-- a number we know: the customer, not an empty field -->
                 <div
@@ -546,8 +547,8 @@ const PAYMENTS = [
                   <div class="min-w-0 flex-1">
                     <p class="text-fg truncate text-sm font-bold">{{ matched.name }}</p>
                     <p class="text-fg-subtle text-xs">
-                      <template v-if="visits">{{ visits }} زيارات سابقة</template
-                      ><template v-else>عميل مسجّل، أول زيارة</template>
+                      <template v-if="visits">{{ t('ops.form.pastVisits', { n: visits }) }}</template
+                      ><template v-else>{{ t('ops.form.firstVisit') }}</template>
                     </p>
                   </div>
                   <button
@@ -562,7 +563,7 @@ const PAYMENTS = [
                     data-last-visit
                     @click="useLast"
                   >
-                    <History class="h-3.5 w-3.5" aria-hidden="true" /> مثل آخر مرة
+                    <History class="h-3.5 w-3.5" aria-hidden="true" /> {{ t('ops.form.likeLast') }}
                   </button>
                 </div>
               </fieldset>
@@ -572,12 +573,12 @@ const PAYMENTS = [
                   <span :class="stepClass(done.what)" aria-hidden="true">
                     <Check v-if="done.what" class="h-3.5 w-3.5" /><template v-else>2</template>
                   </span>
-                  <span class="text-fg text-sm font-bold">الخدمة</span>
+                  <span class="text-fg text-sm font-bold">{{ t('ops.form.service') }}</span>
                 </legend>
                 <div
                   class="border-border divide-border divide-y overflow-hidden rounded-[var(--radius-lg)] border"
                   role="radiogroup"
-                  aria-label="الخدمة"
+                  :aria-label="t('ops.form.service')"
                 >
                   <label
                     v-for="s in offeredServices"
@@ -618,7 +619,7 @@ const PAYMENTS = [
 
               <!-- with whom (also when moving: a move can change the person) -->
               <fieldset v-if="allowedResources.length > 1">
-                <legend class="text-fg-muted mb-2 text-xs font-semibold">مع من؟</legend>
+                <legend class="text-fg-muted mb-2 text-xs font-semibold">{{ t('ops.form.withWhom') }}</legend>
                 <div class="flex flex-wrap gap-2">
                   <label
                     v-for="r in allowedResources"
@@ -644,8 +645,8 @@ const PAYMENTS = [
 
               <!-- how long, when the service offers lengths -->
               <div v-if="lengths.length > 1">
-                <p class="text-fg-muted mb-2 text-xs font-semibold">المدة</p>
-                <div :class="SEGMENTED" role="group" aria-label="المدة">
+                <p class="text-fg-muted mb-2 text-xs font-semibold">{{ t('ops.form.length') }}</p>
+                <div :class="SEGMENTED" role="group" :aria-label="t('ops.form.length')">
                   <button
                     v-for="d in lengths"
                     :key="d"
@@ -666,7 +667,7 @@ const PAYMENTS = [
                 <span :class="stepClass(true)" aria-hidden="true">
                   <Check class="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
-                <span class="text-fg text-sm font-bold">اليوم</span>
+                <span class="text-fg text-sm font-bold">{{ t('ops.form.day') }}</span>
               </p>
               <MonthCalendar v-model="date" :free-on="freeOn" />
               <p
@@ -674,7 +675,7 @@ const PAYMENTS = [
                 class="bg-surface-sunken text-fg-muted mt-4 rounded-[var(--radius-md)] px-3 py-2 text-xs"
                 data-skipped-today
               >
-                لا أوقات متبقية اليوم، ففتحنا على أقرب يوم متاح.
+                {{ t('ops.form.skippedToday') }}
               </p>
             </div>
 
@@ -691,7 +692,7 @@ const PAYMENTS = [
                 <span class="text-fg text-sm font-bold">{{ dayLabel(date) }}</span>
               </p>
               <p class="text-fg-subtle mb-4 ps-8 text-xs" data-numeric>
-                {{ freeCount ? `${freeCount} وقتاً متاحاً` : 'لا أوقات متاحة' }}
+                {{ freeCount ? t('ops.form.freeCount', { n: freeCount }) : t('ops.form.noFree') }}
               </p>
 
               <TimeSlotGrid
@@ -719,8 +720,8 @@ const PAYMENTS = [
             data-options
           >
             <div>
-              <p class="text-fg-muted mb-2 text-xs font-semibold">حالة الدفع</p>
-              <div :class="SEGMENTED" role="radiogroup" aria-label="حالة الدفع">
+              <p class="text-fg-muted mb-2 text-xs font-semibold">{{ t('ops.form.payment') }}</p>
+              <div :class="SEGMENTED" role="radiogroup" :aria-label="t('ops.form.payment')">
                 <label
                   v-for="p in PAYMENTS"
                   :key="p.value"
@@ -731,27 +732,27 @@ const PAYMENTS = [
                 </label>
               </div>
             </div>
-            <BaseInput v-model="notes" label="ملاحظات" placeholder="مثلاً: يفضّل غرفة هادئة" />
+            <BaseInput v-model="notes" :label="t('ops.form.notes')" :placeholder="t('ops.form.notesPlaceholder')" />
             <div data-repeat>
               <label class="mb-2 flex cursor-pointer items-center gap-2">
                 <input v-model="repeatWeekly" type="checkbox" class="accent-primary h-4 w-4" />
-                <span class="text-fg text-xs font-semibold">كرّر أسبوعياً</span>
+                <span class="text-fg text-xs font-semibold">{{ t('ops.form.repeat') }}</span>
                 <Repeat class="text-fg-subtle h-3.5 w-3.5" aria-hidden="true" />
               </label>
               <div v-if="repeatWeekly" class="flex flex-wrap items-center gap-2 text-sm">
-                <span class="text-fg-muted">لمدة</span>
+                <span class="text-fg-muted">{{ t('ops.form.for') }}</span>
                 <select
                   v-model.number="weeks"
                   class="border-border bg-surface text-fg h-8 rounded-[var(--radius-md)] border px-2"
-                  aria-label="عدد الأسابيع"
+                  :aria-label="t('ops.form.weeksLabel')"
                 >
                   <option v-for="n in [2, 3, 4, 6, 8, 10, 12]" :key="n" :value="n">
                     {{ n }}
                   </option>
                 </select>
-                <span class="text-fg-muted">أسابيع</span>
+                <span class="text-fg-muted">{{ t('ops.form.weeks', { n: weeks }) }}</span>
               </div>
-              <p v-else class="text-fg-subtle text-xs">نفس اليوم والوقت والمكان كل أسبوع.</p>
+              <p v-else class="text-fg-subtle text-xs">{{ t('ops.form.repeatHint') }}</p>
             </div>
           </div>
 
@@ -763,12 +764,12 @@ const PAYMENTS = [
               <template v-if="startAt">
                 <p class="text-fg flex items-center gap-2 text-sm font-bold">
                   <CalendarClock class="text-primary-fg h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span class="truncate">{{ dayLabel(startAt) }}، {{ time(startAt) }}</span>
+                  <span class="truncate">{{ t('ops.form.dayTime', { day: dayLabel(startAt), time: time(startAt) }) }}</span>
                 </p>
                 <p class="text-fg-subtle truncate ps-6 text-xs">
                   {{ service.name }}<template v-if="resourceName"> · {{ resourceName }}</template
                   ><template v-if="repeatWeekly && !rescheduleId">
-                    · كل أسبوع، {{ weeks }} أسابيع</template
+                    · {{ t('ops.form.everyWeek', { n: weeks }) }}</template
                   ><template v-if="missing"> · {{ missing }}</template>
                 </p>
               </template>
@@ -785,7 +786,7 @@ const PAYMENTS = [
               @click="optionsOpen = !optionsOpen"
             >
               <SlidersHorizontal class="h-4 w-4" aria-hidden="true" />
-              خيارات
+              {{ t('ops.form.options') }}
               <span
                 v-if="optionsSet"
                 class="bg-primary text-fg-on-primary rounded-full px-1.5 text-[11px] leading-5"
@@ -795,7 +796,7 @@ const PAYMENTS = [
             </button>
 
             <div v-if="!rescheduleId" class="text-end leading-tight">
-              <p class="text-fg-subtle text-[11px]">الإجمالي</p>
+              <p class="text-fg-subtle text-[11px]">{{ t('ops.form.total') }}</p>
               <p class="text-fg font-display text-lg font-bold" data-numeric>
                 {{ money(price * (repeatWeekly ? weeks : 1)) }}
               </p>
@@ -804,7 +805,7 @@ const PAYMENTS = [
             <div class="flex gap-2">
               <!-- a phone has the ✕ for this, and needs the room -->
               <span class="hidden sm:contents">
-                <BaseButton variant="ghost" @click="emit('close')">إلغاء</BaseButton>
+                <BaseButton variant="ghost" @click="emit('close')">{{ t('ops.form.cancel') }}</BaseButton>
               </span>
               <BaseButton
                 variant="primary"
@@ -812,7 +813,7 @@ const PAYMENTS = [
                 :disabled="!canSubmit"
                 @click="submit"
               >
-                {{ rescheduleId ? 'تأكيد الموعد الجديد' : 'إنشاء الحجز' }}
+                {{ rescheduleId ? t('ops.form.confirmNew') : t('ops.form.create') }}
               </BaseButton>
             </div>
           </footer>

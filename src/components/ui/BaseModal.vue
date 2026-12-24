@@ -2,6 +2,7 @@
 import { ref, toRef } from 'vue'
 import { X } from 'lucide-vue-next'
 import IconButton from './IconButton.vue'
+import { t } from '@/i18n'
 import { useFocusTrap } from '@/composables/useFocusTrap'
 
 /**
@@ -58,7 +59,7 @@ const SIZE = {
             <IconButton
               v-if="dismissible"
               :icon="X"
-              label="إغلاق"
+              :label="t('ui.close')"
               size="sm"
               @click="emit('close')"
             />

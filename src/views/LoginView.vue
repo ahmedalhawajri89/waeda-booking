@@ -6,8 +6,10 @@ import { toast } from 'vue-sonner'
 import AppLogo from '@/components/ui/AppLogo.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import LiveDay from '@/components/auth/LiveDay.vue'
+import LangSwitch from '@/components/ui/LangSwitch.vue'
 import { useAuthStore } from '@/stores/auth'
 import { isDemoBackend } from '@/data/repository'
+import { t } from '@/i18n'
 
 /**
  * The way into the console, for the people who run a business.
@@ -29,23 +31,23 @@ const touched = ref(false)
 const submitting = ref(false)
 
 const emailError = () =>
-  touched.value && !/^\S+@\S+\.\S+$/.test(email.value) ? 'بريد إلكتروني غير صالح' : undefined
+  touched.value && !/^\S+@\S+\.\S+$/.test(email.value) ? t('auth.login.emailInvalid') : undefined
 const passwordError = () =>
-  touched.value && password.value.length < 6 ? 'كلمة المرور 6 أحرف على الأقل' : undefined
+  touched.value && password.value.length < 6 ? t('auth.login.password6') : undefined
 
 async function signIn() {
   submitting.value = true
   try {
     const user = await auth.signIn(email.value.trim(), password.value)
-    toast.success(`أهلاً ${user?.name ?? ''}`.trim())
+    toast.success(t('auth.login.hello', { name: user?.name ?? '' }).trim())
     await router.push(route.query.redirect || '/app')
   } catch (e) {
     // One message for "no such address" and "wrong password", deliberately:
     // telling them apart would show anyone which addresses have accounts.
     toast.error(
       e?.status === 422 || (e instanceof Error && /Invalid login|credentials/i.test(e.message))
-        ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة'
-        : 'تعذّر تسجيل الدخول. حاول مرة أخرى.',
+        ? t('auth.login.badCredentials')
+        : t('auth.login.failed'),
     )
   } finally {
     submitting.value = false
@@ -82,11 +84,16 @@ function findBooking() {
   <div class="bg-surface grid min-h-screen grid-cols-1 lg:grid-cols-2">
     <!-- form -->
     <div class="flex flex-col px-4 py-6 sm:px-10">
-      <AppLogo compact />
+      <div class="flex items-center justify-between gap-2">
+        <AppLogo compact />
+        <LangSwitch />
+      </div>
 
       <main class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
-        <h1 class="font-display text-fg mb-2 text-2xl font-bold sm:text-3xl">أهلاً بعودتك</h1>
-        <p class="text-fg-muted mb-8">ادخل إلى لوحة تحكم منشأتك.</p>
+        <h1 class="font-display text-fg mb-2 text-2xl font-bold sm:text-3xl">
+          {{ t('auth.login.title') }}
+        </h1>
+        <p class="text-fg-muted mb-8">{{ t('auth.login.sub') }}</p>
 
         <button
           v-if="isDemoBackend"
@@ -96,20 +103,21 @@ function findBooking() {
           @click="demo"
         >
           <span>
-            <span class="block text-sm font-bold">ادخل بالحساب التجريبي</span>
-            <span class="text-fg-subtle block text-xs">بلا تسجيل، ببيانات تجريبية جاهزة</span>
+            <span class="block text-sm font-bold">{{ t('auth.login.demo') }}</span>
+            <span class="text-fg-subtle block text-xs">{{ t('auth.login.demoSub') }}</span>
           </span>
           <ArrowLeft class="h-4 w-4 shrink-0 ltr:rotate-180" aria-hidden="true" />
         </button>
 
         <div v-if="isDemoBackend" class="text-fg-faint mb-6 flex items-center gap-3 text-xs">
-          <span class="bg-border h-px flex-1" />أو بحسابك<span class="bg-border h-px flex-1" />
+          <span class="bg-border h-px flex-1" />{{ t('auth.login.orYours')
+          }}<span class="bg-border h-px flex-1" />
         </div>
 
         <form class="space-y-4" novalidate @submit.prevent="submit">
           <BaseInput
             v-model="email"
-            label="البريد الإلكتروني"
+            :label="t('auth.email')"
             type="email"
             autocomplete="email"
             :icon="Mail"
@@ -120,7 +128,7 @@ function findBooking() {
           <div class="relative">
             <BaseInput
               v-model="password"
-              label="كلمة المرور"
+              :label="t('auth.password')"
               :type="showPassword ? 'text' : 'password'"
               autocomplete="current-password"
               :icon="Lock"
@@ -131,7 +139,7 @@ function findBooking() {
             <button
               type="button"
               class="text-fg-subtle hover:text-fg absolute end-3 top-[2.15rem] p-1"
-              :aria-label="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+              :aria-label="showPassword ? t('auth.hidePassword') : t('auth.showPassword')"
               @click="showPassword = !showPassword"
             >
               <EyeOff v-if="showPassword" class="h-4 w-4" />
@@ -140,7 +148,7 @@ function findBooking() {
             <RouterLink
               :to="{ path: '/forgot-password', query: email.trim() ? { email: email.trim() } : {} }"
               class="text-fg-subtle hover:text-fg mt-2 inline-block text-xs font-semibold underline-offset-4 hover:underline"
-              >نسيت كلمة المرور؟</RouterLink
+              >{{ t('auth.login.forgot') }}</RouterLink
             >
           </div>
           <button
@@ -149,37 +157,37 @@ function findBooking() {
             :disabled="submitting"
           >
             <Loader2 v-if="submitting" class="h-4 w-4 animate-spin" aria-hidden="true" />
-            دخول
+            {{ t('auth.login.submit') }}
           </button>
         </form>
 
         <p class="text-fg-muted mt-6 text-center text-sm">
-          ليس لديك حساب؟
+          {{ t('auth.login.noAccount') }}
           <RouterLink
             to="/register"
             class="text-fg font-semibold underline-offset-4 hover:underline"
           >
-            افتح منشأتك مجاناً
+            {{ t('auth.login.openFree') }}
           </RouterLink>
         </p>
 
         <!-- for customers who came here looking for their booking -->
         <div class="border-border mt-10 border-t pt-6">
-          <p class="text-fg mb-1 text-sm font-bold">عميل وتبحث عن حجزك؟</p>
-          <p class="text-fg-subtle mb-3 text-xs">لا تحتاج حساباً. أدخل رقم الحجز كما وصلك.</p>
+          <p class="text-fg mb-1 text-sm font-bold">{{ t('auth.login.customerTitle') }}</p>
+          <p class="text-fg-subtle mb-3 text-xs">{{ t('auth.login.customerSub') }}</p>
           <form class="flex gap-2" @submit.prevent="findBooking">
             <input
               v-model="reference"
               class="border-border bg-surface text-fg focus:border-fg min-w-0 flex-1 rounded-[var(--radius-md)] border px-3 py-2.5 text-sm"
               placeholder="BK-2026-0000"
-              aria-label="رقم الحجز"
+              :aria-label="t('auth.login.reference')"
               dir="ltr"
             />
             <button
               type="submit"
               class="border-border bg-surface text-fg hover:bg-surface-hover flex shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] border px-4 text-sm font-semibold"
             >
-              <Search class="h-4 w-4" aria-hidden="true" /> عرض
+              <Search class="h-4 w-4" aria-hidden="true" /> {{ t('auth.login.find') }}
             </button>
           </form>
         </div>
@@ -194,8 +202,8 @@ function findBooking() {
       <div class="mx-auto w-full max-w-md">
         <LiveDay />
         <p class="font-display text-fg mt-8 text-xl leading-relaxed font-bold">
-          التذكير يخرج، والعملاء يؤكدون، والموعد الملغى يجد صاحبه.<br />
-          <span class="text-fg-muted font-medium">وأنت تبدأ يومك وجدولك واضح.</span>
+          {{ t('auth.login.asideLine') }}<br />
+          <span class="text-fg-muted font-medium">{{ t('auth.login.asideSub') }}</span>
         </p>
       </div>
     </aside>

@@ -9,6 +9,10 @@ import { windowFor } from '@/lib/hours'
 import { assignLanes } from '@/lib/lanes'
 import { BOOKING_STATUS, bookingTone } from '@/lib/status'
 import { time, timeRange } from '@/lib/format'
+import { isAr, t } from '@/i18n'
+
+// English times ("10:00 AM") are wider than Arabic ones ("10:00 ص").
+const RAIL = isAr ? 3.5 : 4.25
 
 /**
  * A day, one column per person.
@@ -223,21 +227,21 @@ const ghostLabel = computed(() => {
 })
 
 const gridStyle = computed(() => ({
-  gridTemplateColumns: `3.5rem repeat(${props.resources.length}, minmax(11rem, 1fr))`,
+  gridTemplateColumns: `${RAIL}rem repeat(${props.resources.length}, minmax(11rem, 1fr))`,
 }))
 </script>
 
 <template>
   <div v-if="!bounds" class="text-fg-subtle px-4 py-16 text-center text-sm">
-    مغلق في هذا اليوم، ولا مواعيد عليه.
+    {{ t('ops.resourceDay.closed') }}
   </div>
 
   <div v-else-if="!resources.length" class="text-fg-subtle px-4 py-16 text-center text-sm">
-    لا يوجد أحد في الفريق بعد. أضف الفريق من الإعدادات.
+    {{ t('ops.resourceDay.noTeam') }}
   </div>
 
   <div v-else class="overflow-x-auto">
-    <div class="min-w-full" :style="{ minWidth: `${3.5 + resources.length * 11}rem` }">
+    <div class="min-w-full" :style="{ minWidth: `${RAIL + resources.length * 11}rem` }">
       <!-- who -->
       <div class="bg-surface border-border sticky top-0 z-20 grid border-b" :style="gridStyle">
         <span class="bg-surface sticky start-0 z-10" />
@@ -255,7 +259,7 @@ const gridStyle = computed(() => ({
             <p class="text-fg truncate text-sm font-semibold" :title="c.r.name">{{ c.r.name }}</p>
             <p class="text-fg-subtle truncate text-[11px]">
               <template v-if="c.r.role">{{ c.r.role }} · </template>
-              <span data-numeric>{{ c.count }}</span> مواعيد
+              <span data-numeric>{{ c.count }}</span> {{ t('ops.resourceDay.appointments', { n: c.count }) }}
             </p>
           </div>
         </div>
@@ -268,7 +272,7 @@ const gridStyle = computed(() => ({
           <span
             v-for="t in ticks.filter((t) => t.label)"
             :key="t.top"
-            class="text-fg-faint absolute start-2 text-[11px]"
+            class="text-fg-faint absolute start-2 text-[11px] whitespace-nowrap"
             :class="t.top > 0 && '-translate-y-1/2'"
             :style="{ top: `${t.top}px` }"
             data-numeric
@@ -337,8 +341,8 @@ const gridStyle = computed(() => ({
             }"
             :aria-label="
               blk.group
-                ? `${blk.view.service?.name ?? ''}، ${blk.group.taken} من ${blk.group.capacity}، ${timeRange(blk.b.startAt, blk.b.endAt)}`
-                : `${blk.view.customer?.name ?? 'عميل'}، ${blk.view.service?.name ?? ''}، ${timeRange(blk.b.startAt, blk.b.endAt)}، ${BOOKING_STATUS[blk.b.status].label}`
+                ? t('ops.resourceDay.sessionLabel', { service: blk.view.service?.name ?? '', taken: blk.group.taken, capacity: blk.group.capacity, time: timeRange(blk.b.startAt, blk.b.endAt) })
+                : t('ops.resourceDay.bookingLabel', { name: blk.view.customer?.name ?? t('ops.resourceDay.customer'), service: blk.view.service?.name ?? '', time: timeRange(blk.b.startAt, blk.b.endAt), status: BOOKING_STATUS[blk.b.status].label })
             "
             :data-session="blk.group ? '' : undefined"
             @pointerdown="onBlockDown($event, blk, i)"
@@ -367,7 +371,7 @@ const gridStyle = computed(() => ({
                   class="h-3 w-3 shrink-0"
                   aria-hidden="true"
                 />
-                <span class="truncate font-semibold">{{ blk.view.customer?.name ?? 'عميل' }}</span>
+                <span class="truncate font-semibold">{{ blk.view.customer?.name ?? t('ops.resourceDay.customer') }}</span>
                 <GripVertical
                   v-if="MOVABLE.has(blk.b.status)"
                   class="ms-auto h-3 w-3 shrink-0 opacity-0 group-hover:opacity-50"
@@ -390,7 +394,7 @@ const gridStyle = computed(() => ({
             :style="{ top: `${drag.top + 1}px`, height: `${drag.height - 2}px` }"
           >
             <span class="text-fg block truncate font-semibold">{{
-              drag.view.customer?.name ?? 'عميل'
+              drag.view.customer?.name ?? t('ops.resourceDay.customer')
             }}</span>
             <span class="text-fg-subtle block truncate" data-numeric>{{ ghostLabel }}</span>
           </div>

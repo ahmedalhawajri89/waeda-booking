@@ -6,6 +6,7 @@ import { money, relativeDay, time } from '@/lib/format'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import RiskBadge from '@/components/guard/RiskBadge.vue'
 import { PAYMENT_STATUS } from '@/lib/status'
+import { t } from '@/i18n'
 
 /**
  * Bookings as a table, for screens wide enough to read across a row.
@@ -25,13 +26,13 @@ const store = useBookingsStore()
 const guard = useGuardStore()
 
 const COLUMNS = [
-  { key: 'time', label: 'الموعد', sortable: true },
-  { key: 'customer', label: 'العميل', sortable: true },
-  { key: 'service', label: 'الخدمة' },
-  { key: 'resource', label: 'مع', sortable: true },
-  { key: 'status', label: 'الحالة', sortable: true },
-  { key: 'payment', label: 'الدفع' },
-  { key: 'price', label: 'المبلغ', sortable: true, end: true },
+  { key: 'time', label: t('ops.table.time'), sortable: true },
+  { key: 'customer', label: t('ops.table.customer'), sortable: true },
+  { key: 'service', label: t('ops.table.service') },
+  { key: 'resource', label: t('ops.table.resource'), sortable: true },
+  { key: 'status', label: t('ops.table.status'), sortable: true },
+  { key: 'payment', label: t('ops.table.payment') },
+  { key: 'price', label: t('ops.table.price'), sortable: true, end: true },
 ]
 
 const risk = (b) => {
@@ -41,9 +42,9 @@ const risk = (b) => {
 
 /** The one action a row most often needs, if any. */
 function quickOf(b) {
-  if (b.status === 'pending') return { status: 'confirmed', label: 'تأكيد', icon: Check }
+  if (b.status === 'pending') return { status: 'confirmed', label: t('ops.table.confirm'), icon: Check }
   if (b.status === 'confirmed' && new Date(b.startAt) <= new Date())
-    return { status: 'completed', label: 'حضر', icon: UserCheck }
+    return { status: 'completed', label: t('ops.table.arrived'), icon: UserCheck }
   return null
 }
 </script>
@@ -85,7 +86,7 @@ function quickOf(b) {
           </button>
           <template v-else>{{ c.label }}</template>
         </th>
-        <th scope="col" class="w-24"><span class="sr-only">إجراء</span></th>
+        <th scope="col" class="w-24"><span class="sr-only">{{ t('ops.table.action') }}</span></th>
       </tr>
     </thead>
     <tbody>
@@ -105,7 +106,7 @@ function quickOf(b) {
             class="text-fg focus-visible:ring-ring block max-w-[14rem] truncate text-start font-semibold"
             @click.stop="emit('open', b.id)"
           >
-            {{ store.hydrate(b).customer?.name ?? 'عميل' }}
+            {{ store.hydrate(b).customer?.name ?? t('ops.resourceDay.customer') }}
           </button>
           <span class="text-fg-subtle block text-xs" dir="ltr" data-numeric>{{ b.reference }}</span>
         </td>

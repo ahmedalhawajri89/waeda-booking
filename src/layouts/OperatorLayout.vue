@@ -31,6 +31,7 @@ import IconButton from '@/components/ui/IconButton.vue'
 import BaseAvatar from '@/components/ui/BaseAvatar.vue'
 import BaseMenu from '@/components/ui/BaseMenu.vue'
 import Kbd from '@/components/ui/Kbd.vue'
+import LangSwitch from '@/components/ui/LangSwitch.vue'
 import CommandPalette from '@/components/layout/CommandPalette.vue'
 import NotificationsMenu from '@/components/layout/NotificationsMenu.vue'
 import BookingFormDrawer from '@/components/booking/BookingFormDrawer.vue'
@@ -44,6 +45,7 @@ import { useSubscriptionStore } from '@/stores/subscription'
 import { useTheme } from '@/composables/useTheme'
 import { business } from '@/data/business'
 import { fullDate } from '@/lib/format'
+import { t } from '@/i18n'
 
 /**
  * The console's frame.
@@ -104,36 +106,36 @@ const SECTIONS = computed(() => [
     items: [
       {
         to: '/app',
-        label: 'اليوم',
+        label: t('app.titles.today'),
         icon: Sun,
         badge: todayCount.value,
         tone: 'info',
-        hint: 'مواعيد اليوم',
+        hint: t('app.layout.todayHint'),
       },
-      { to: '/app/calendar', label: 'التقويم', icon: CalendarDays },
+      { to: '/app/calendar', label: t('app.titles.calendar'), icon: CalendarDays },
       {
         to: '/app/bookings',
-        label: 'الحجوزات',
+        label: t('app.titles.bookings'),
         icon: ListChecks,
         badge: attentionCount.value,
         tone: 'warning',
-        hint: 'تحتاج إجراء',
+        hint: t('app.layout.bookingsHint'),
       },
     ],
   },
   {
-    title: 'المنشأة',
+    title: t('app.layout.business'),
     items: [
-      { to: '/app/customers', label: 'العملاء', icon: Users },
+      { to: '/app/customers', label: t('app.titles.customers'), icon: Users },
       {
         to: '/app/guard',
-        label: 'مساعد الحضور',
+        label: t('app.titles.guard'),
         icon: ShieldCheck,
         badge: staffCount.value,
         tone: 'signal',
-        hint: 'ردود تنتظر الفريق',
+        hint: t('app.layout.guardHint'),
       },
-      { to: '/app/analytics', label: 'التحليلات', icon: BarChart3 },
+      { to: '/app/analytics', label: t('app.titles.analytics'), icon: BarChart3 },
     ],
   },
 ])
@@ -147,9 +149,9 @@ const PILL = {
 
 /** The business switcher's menu: the page customers see, and its settings. */
 const BUSINESS_ITEMS = [
-  { value: 'open-page', label: 'افتح صفحة الحجز', icon: ExternalLink },
-  { value: 'link', label: 'نسخ رابط الحجز', icon: Copy },
-  { value: 'settings?tab=business', label: 'بيانات المنشأة', icon: Settings, separated: true },
+  { value: 'open-page', label: t('app.layout.openPage'), icon: ExternalLink },
+  { value: 'link', label: t('app.layout.copyLink'), icon: Copy },
+  { value: 'settings?tab=business', label: t('app.layout.businessDetails'), icon: Settings, separated: true },
 ]
 
 function isActive(to) {
@@ -164,35 +166,35 @@ const bookingUrlShort = computed(() => `waeda.app/b/${slug.value}`)
 async function copyLink() {
   try {
     await navigator.clipboard.writeText(bookingUrl.value)
-    toast.success('نُسخ رابط صفحة الحجز')
+    toast.success(t('app.layout.linkCopied'))
   } catch {
-    toast.error('تعذّر النسخ')
+    toast.error(t('app.layout.copyFailed'))
   }
 }
 
 const whatsappShare = computed(
   () =>
-    `https://wa.me/?text=${encodeURIComponent(`احجز موعدك في ${business.name} من هنا:\n${bookingUrl.value}`)}`,
+    `https://wa.me/?text=${encodeURIComponent(t('app.layout.whatsappText', { name: business.name, url: bookingUrl.value }))}`,
 )
 
 /* ------------------------------------------------------------- account */
 const ACCOUNT_ITEMS = computed(() => [
   {
     value: 'theme',
-    label: theme.isDark.value ? 'الوضع الفاتح' : 'الوضع الليلي',
+    label: theme.isDark.value ? t('app.layout.lightMode') : t('app.layout.darkMode'),
     icon: theme.isDark.value ? Sun : Moon,
   },
-  { value: 'system', label: 'مثل الجهاز', icon: Monitor },
-  { value: 'signout', label: 'تسجيل الخروج', icon: LogOut, tone: 'danger', separated: true },
+  { value: 'system', label: t('app.layout.system'), icon: Monitor },
+  { value: 'signout', label: t('app.layout.signOut'), icon: LogOut, tone: 'danger', separated: true },
 ])
 
 /** The phone's "more": everything the bottom bar has no room for. */
 const MORE_ITEMS = computed(() => [
-  { value: 'customers', label: 'العملاء', icon: Users },
-  { value: 'guard', label: 'مساعد الحضور', icon: ShieldCheck },
-  { value: 'analytics', label: 'التحليلات', icon: BarChart3 },
-  { value: 'settings', label: 'الإعدادات', icon: Settings },
-  { value: 'link', label: 'نسخ رابط صفحة الحجز', icon: Link2, separated: true },
+  { value: 'customers', label: t('app.titles.customers'), icon: Users },
+  { value: 'guard', label: t('app.titles.guard'), icon: ShieldCheck },
+  { value: 'analytics', label: t('app.titles.analytics'), icon: BarChart3 },
+  { value: 'settings', label: t('app.titles.settings'), icon: Settings },
+  { value: 'link', label: t('app.layout.copyPageLink'), icon: Link2, separated: true },
   ...ACCOUNT_ITEMS.value.map((i, n) => ({ ...i, separated: n === 0 })),
 ])
 
@@ -215,7 +217,7 @@ const createOpen = ref(false)
 const createPrefill = ref(null)
 const paletteOpen = ref(false)
 const openBookingId = computed(() => route.query.booking ?? null)
-const pageTitle = computed(() => route.meta.title ?? 'اليوم')
+const pageTitle = computed(() => route.meta.title ?? t('app.titles.today'))
 
 function openCreate(prefill = null) {
   createPrefill.value = prefill
@@ -288,7 +290,7 @@ const wide = computed(() => !folded.value)
       class="sr-only-focusable bg-surface-inverse text-fg-inverse fixed top-2 z-[70] rounded-[var(--radius-md)] px-3 py-2 text-sm"
       style="inset-inline-start: 8px"
     >
-      تخطَّ إلى المحتوى
+      {{ t('app.layout.skip') }}
     </a>
 
     <!-- ============================================================ rail -->
@@ -300,7 +302,7 @@ const wide = computed(() => !folded.value)
       <div class="flex items-center gap-1 px-2.5 pt-3" :class="wide && 'lg:px-3'">
         <BaseMenu
           :items="BUSINESS_ITEMS"
-          label="المنشأة"
+          :label="t('app.layout.business')"
           align="start"
           class="min-w-0 flex-1"
           @select="onMenu"
@@ -312,7 +314,7 @@ const wide = computed(() => !folded.value)
               :class="wide && 'lg:justify-start'"
               :aria-expanded="open"
               aria-haspopup="menu"
-              :aria-label="`المنشأة: ${business.name}`"
+              :aria-label="t('app.layout.businessNamed', { name: business.name })"
             >
               <span
                 class="bg-ink dark:bg-surface-raised dark:ring-border font-display grid h-8 w-8 shrink-0 place-items-center rounded-md text-sm font-bold text-white dark:ring-1"
@@ -322,7 +324,7 @@ const wide = computed(() => !folded.value)
               <span v-if="wide" class="hidden min-w-0 flex-1 lg:block">
                 <span class="text-fg block truncate text-sm font-bold">{{ business.name }}</span>
                 <span class="text-fg-subtle block truncate text-[11px]">{{
-                  business.category || 'لوحة التحكم'
+                  business.category || t('app.layout.dashboard')
                 }}</span>
               </span>
               <ChevronDown
@@ -337,8 +339,8 @@ const wide = computed(() => !folded.value)
           type="button"
           class="text-fg-faint hover:text-fg hover:bg-surface-hover hidden h-8 w-8 shrink-0 place-items-center rounded-[var(--radius-sm)]"
           :class="wide ? 'lg:grid' : ''"
-          aria-label="طي الشريط"
-          title="طي الشريط"
+          :aria-label="t('app.layout.foldRail')"
+          :title="t('app.layout.foldRail')"
           @click="toggleRail"
         >
           <PanelRightClose class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
@@ -348,8 +350,8 @@ const wide = computed(() => !folded.value)
         v-if="folded"
         type="button"
         class="text-fg-faint hover:text-fg hover:bg-surface-hover mx-2.5 mt-1 hidden h-8 place-items-center rounded-[var(--radius-sm)] lg:grid"
-        aria-label="توسيع الشريط"
-        title="توسيع الشريط"
+        :aria-label="t('app.layout.unfoldRail')"
+        :title="t('app.layout.unfoldRail')"
         @click="toggleRail"
       >
         <PanelRightOpen class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
@@ -361,11 +363,11 @@ const wide = computed(() => !folded.value)
           type="button"
           class="text-fg-subtle hover:bg-surface-hover hover:text-fg flex w-full items-center justify-center gap-3 rounded-[var(--radius-md)] px-3 py-2 text-sm font-medium transition-colors"
           :class="wide && 'lg:justify-start'"
-          title="بحث (Ctrl K)"
+          :title="t('app.layout.searchTitle')"
           @click="paletteOpen = true"
         >
           <Search class="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-          <span v-if="wide" class="hidden lg:inline">بحث</span>
+          <span v-if="wide" class="hidden lg:inline">{{ t('app.layout.search') }}</span>
           <span v-if="wide" class="ms-auto hidden items-center gap-0.5 lg:flex" dir="ltr"
             ><Kbd>Ctrl</Kbd><Kbd>K</Kbd></span
           >
@@ -374,7 +376,7 @@ const wide = computed(() => !folded.value)
           type="button"
           class="text-fg hover:bg-surface-hover flex w-full items-center justify-center gap-3 rounded-[var(--radius-md)] px-3 py-2 text-sm font-semibold transition-colors"
           :class="wide && 'lg:justify-start'"
-          title="حجز جديد (N)"
+          :title="t('app.layout.newBookingTitle')"
           @click="openCreate()"
         >
           <span
@@ -383,7 +385,7 @@ const wide = computed(() => !folded.value)
           >
             <Plus class="h-3.5 w-3.5" stroke-width="3" />
           </span>
-          <span v-if="wide" class="hidden lg:inline">حجز جديد</span>
+          <span v-if="wide" class="hidden lg:inline">{{ t('app.layout.newBooking') }}</span>
           <span v-if="wide" class="ms-auto hidden lg:inline"><Kbd>N</Kbd></span>
         </button>
       </div>
@@ -392,7 +394,7 @@ const wide = computed(() => !folded.value)
       <nav
         class="flex-1 space-y-5 overflow-y-auto px-2.5 pt-4 pb-3"
         :class="wide && 'lg:px-3'"
-        aria-label="التنقل الرئيسي"
+        :aria-label="t('app.layout.mainNav')"
       >
         <div v-for="(section, si) in SECTIONS" :key="si">
           <p
@@ -461,10 +463,10 @@ const wide = computed(() => !folded.value)
       >
         <span class="flex items-center gap-1.5">
           <Sparkles class="h-3.5 w-3.5" aria-hidden="true" />
-          {{ sub.inTrial ? `تجربة ${sub.plan.name}` : `باقة ${sub.plan.name}` }}
+          {{ sub.inTrial ? t('plans.panel.trialTitle', { plan: sub.plan.name }) : t('plans.panel.paidTitle', { plan: sub.plan.name }) }}
         </span>
         <span v-if="sub.inTrial" class="text-primary-fg" data-numeric
-          >{{ sub.daysLeft }} {{ sub.daysLeft > 2 && sub.daysLeft < 11 ? 'أيام' : 'يوماً' }}</span
+          >{{ t('app.layout.days', { n: sub.daysLeft }) }}</span
         >
         <span v-else data-numeric>{{ sub.usage.messages }}/{{ sub.messageAllowance }}</span>
       </RouterLink>
@@ -473,7 +475,7 @@ const wide = computed(() => !folded.value)
       <div v-if="wide" class="hidden px-3 pb-2 lg:block">
         <div class="border-border rounded-[var(--radius-md)] border p-2.5">
           <p class="text-fg-subtle mb-1 flex items-center gap-1.5 text-[11px] font-semibold">
-            <Link2 class="h-3.5 w-3.5" aria-hidden="true" /> صفحة الحجز
+            <Link2 class="h-3.5 w-3.5" aria-hidden="true" /> {{ t('app.layout.bookingPage') }}
           </p>
           <p class="text-fg mb-2 truncate text-xs font-semibold" dir="ltr">{{ bookingUrlShort }}</p>
           <div class="grid grid-cols-2 gap-1.5">
@@ -482,7 +484,7 @@ const wide = computed(() => !folded.value)
               class="bg-surface-sunken text-fg hover:bg-surface-hover flex items-center justify-center gap-1.5 rounded-[var(--radius-sm)] py-1.5 text-xs font-semibold"
               @click="copyLink"
             >
-              <Copy class="h-3.5 w-3.5" aria-hidden="true" /> نسخ
+              <Copy class="h-3.5 w-3.5" aria-hidden="true" /> {{ t('app.layout.copy') }}
             </button>
             <a
               :href="whatsappShare"
@@ -490,7 +492,7 @@ const wide = computed(() => !folded.value)
               rel="noopener"
               class="bg-surface-sunken text-fg hover:bg-surface-hover flex items-center justify-center gap-1.5 rounded-[var(--radius-sm)] py-1.5 text-xs font-semibold"
             >
-              <MessageCircle class="h-3.5 w-3.5" aria-hidden="true" /> مشاركة
+              <MessageCircle class="h-3.5 w-3.5" aria-hidden="true" /> {{ t('app.layout.share') }}
             </a>
           </div>
         </div>
@@ -501,7 +503,7 @@ const wide = computed(() => !folded.value)
         <RouterLink
           to="/app/settings"
           :aria-current="isActive('/app/settings') ? 'page' : undefined"
-          title="الإعدادات"
+          :title="t('app.titles.settings')"
           class="flex items-center justify-center gap-3 rounded-[var(--radius-md)] px-3 py-2 text-sm font-semibold transition-colors"
           :class="[
             wide && 'lg:justify-start',
@@ -511,12 +513,12 @@ const wide = computed(() => !folded.value)
           ]"
         >
           <Settings class="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-          <span v-if="wide" class="hidden lg:inline">الإعدادات</span>
+          <span v-if="wide" class="hidden lg:inline">{{ t('app.titles.settings') }}</span>
         </RouterLink>
 
         <BaseMenu
           :items="ACCOUNT_ITEMS"
-          label="قائمة الحساب"
+          :label="t('app.layout.accountMenu')"
           side="top"
           align="start"
           @select="onMenu"
@@ -528,12 +530,12 @@ const wide = computed(() => !folded.value)
               :class="wide && 'lg:justify-start'"
               :aria-expanded="open"
               aria-haspopup="menu"
-              :aria-label="`الحساب: ${auth.user?.name ?? 'المشغّل'}`"
+              :aria-label="t('app.layout.accountNamed', { name: auth.user?.name ?? t('app.layout.operator') })"
             >
-              <BaseAvatar :name="auth.user?.name ?? 'المشغّل'" size="sm" />
+              <BaseAvatar :name="auth.user?.name ?? t('app.layout.operator')" size="sm" />
               <span v-if="wide" class="hidden min-w-0 flex-1 lg:block">
                 <span class="text-fg block truncate text-[13px] font-semibold">{{
-                  auth.user?.name ?? 'المشغّل'
+                  auth.user?.name ?? t('app.layout.operator')
                 }}</span>
                 <span class="text-fg-subtle block truncate text-[11px]" dir="ltr">{{
                   auth.user?.email
@@ -564,9 +566,10 @@ const wide = computed(() => !folded.value)
         <span class="flex-1" />
 
         <span class="md:hidden">
-          <IconButton :icon="Search" label="بحث" @click="paletteOpen = true" />
+          <IconButton :icon="Search" :label="t('app.layout.search')" @click="paletteOpen = true" />
         </span>
 
+        <LangSwitch />
         <NotificationsMenu @open-booking="openBooking" />
       </header>
 
@@ -607,7 +610,7 @@ const wide = computed(() => !folded.value)
     <!-- ===================================================== phone bar -->
     <nav
       class="bg-surface/95 border-border fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-      aria-label="التنقل"
+      :aria-label="t('app.layout.nav')"
     >
       <RouterLink
         v-for="item in [SECTIONS[0].items[0], SECTIONS[0].items[1]]"
@@ -623,7 +626,7 @@ const wide = computed(() => !folded.value)
       <button
         type="button"
         class="-mt-5 flex flex-col items-center"
-        aria-label="حجز جديد"
+        :aria-label="t('app.layout.newBooking')"
         @click="openCreate()"
       >
         <span
@@ -639,7 +642,7 @@ const wide = computed(() => !folded.value)
         :class="isActive('/app/bookings') ? 'text-fg' : 'text-fg-subtle'"
       >
         <ListChecks class="h-5 w-5" aria-hidden="true" />
-        الحجوزات
+        {{ t('app.titles.bookings') }}
         <span
           v-if="attentionCount"
           class="bg-warning-600 absolute top-1.5 h-2 w-2 rounded-full"
@@ -647,7 +650,7 @@ const wide = computed(() => !folded.value)
           aria-hidden="true"
         />
       </RouterLink>
-      <BaseMenu :items="MORE_ITEMS" label="المزيد" side="top" align="end" @select="onMenu">
+      <BaseMenu :items="MORE_ITEMS" :label="t('app.layout.more')" side="top" align="end" @select="onMenu">
         <template #trigger="{ open }">
           <button
             type="button"
@@ -656,7 +659,7 @@ const wide = computed(() => !folded.value)
             aria-haspopup="menu"
           >
             <MoreHorizontal class="h-5 w-5" aria-hidden="true" />
-            المزيد
+            {{ t('app.layout.more') }}
           </button>
         </template>
       </BaseMenu>

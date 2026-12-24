@@ -2,6 +2,7 @@
 import { ref, toRef } from 'vue'
 import { X } from 'lucide-vue-next'
 import IconButton from './IconButton.vue'
+import { t } from '@/i18n'
 import { useFocusTrap } from '@/composables/useFocusTrap'
 
 /**
@@ -49,7 +50,7 @@ useFocusTrap(toRef(props, 'open'), panel, () => emit('close'))
           </div>
           <div class="flex shrink-0 items-center gap-1">
             <slot name="actions" />
-            <IconButton :icon="X" label="إغلاق" data-autofocus @click="emit('close')" />
+            <IconButton :icon="X" :label="t('ui.close')" data-autofocus @click="emit('close')" />
           </div>
         </header>
 

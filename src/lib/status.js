@@ -11,6 +11,7 @@ import {
   UserX,
   XCircle,
 } from 'lucide-vue-next'
+import { t } from '@/i18n'
 
 /** @typedef {'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'muted'} Tone */
 
@@ -25,28 +26,28 @@ import {
 
 /** @type {Record<import('@/types').BookingStatus, StatusMeta>} */
 export const BOOKING_STATUS = {
-  pending: { label: 'بانتظار التأكيد', icon: Clock, tone: 'warning' },
-  confirmed: { label: 'مؤكد', icon: CheckCircle2, tone: 'info' },
-  completed: { label: 'مكتمل', icon: CircleCheckBig, tone: 'success' },
-  cancelled: { label: 'ملغي', icon: XCircle, tone: 'muted' },
-  no_show: { label: 'لم يحضر', icon: UserX, tone: 'danger' },
+  pending: { label: t('ops.status.booking.pending'), icon: Clock, tone: 'warning' },
+  confirmed: { label: t('ops.status.booking.confirmed'), icon: CheckCircle2, tone: 'info' },
+  completed: { label: t('ops.status.booking.completed'), icon: CircleCheckBig, tone: 'success' },
+  cancelled: { label: t('ops.status.booking.cancelled'), icon: XCircle, tone: 'muted' },
+  no_show: { label: t('ops.status.booking.no_show'), icon: UserX, tone: 'danger' },
 }
 
 /** @type {Record<import('@/types').PaymentStatus, StatusMeta>} */
 export const PAYMENT_STATUS = {
-  unpaid: { label: 'غير مدفوع', icon: CircleDashed, tone: 'neutral' },
-  deposit_paid: { label: 'عربون مدفوع', icon: CircleDotDashed, tone: 'warning' },
-  paid: { label: 'مدفوع', icon: BadgeCheck, tone: 'success' },
-  refunded: { label: 'مسترجع', icon: Undo2, tone: 'muted' },
+  unpaid: { label: t('ops.status.payment.unpaid'), icon: CircleDashed, tone: 'neutral' },
+  deposit_paid: { label: t('ops.status.payment.deposit_paid'), icon: CircleDotDashed, tone: 'warning' },
+  paid: { label: t('ops.status.payment.paid'), icon: BadgeCheck, tone: 'success' },
+  refunded: { label: t('ops.status.payment.refunded'), icon: Undo2, tone: 'muted' },
 }
 
 /** @type {Record<import('@/types').AttentionReason, StatusMeta>} */
 export const ATTENTION = {
-  conflict: { label: 'تعارض في المواعيد', icon: TriangleAlert, tone: 'danger' },
-  overdue_completion: { label: 'انتهى وقته: هل حضر؟', icon: Clock, tone: 'warning' },
-  unacknowledged: { label: 'حجز جديد لم يُستلم بعد', icon: Inbox, tone: 'warning' },
-  pending_soon: { label: 'بانتظار التأكيد وموعده قريب', icon: Clock, tone: 'warning' },
-  unpaid_imminent: { label: 'غير مدفوع وموعده خلال ساعتين', icon: CircleDashed, tone: 'warning' },
+  conflict: { label: t('ops.status.attention.conflict'), icon: TriangleAlert, tone: 'danger' },
+  overdue_completion: { label: t('ops.status.attention.overdue_completion'), icon: Clock, tone: 'warning' },
+  unacknowledged: { label: t('ops.status.attention.unacknowledged'), icon: Inbox, tone: 'warning' },
+  pending_soon: { label: t('ops.status.attention.pending_soon'), icon: Clock, tone: 'warning' },
+  unpaid_imminent: { label: t('ops.status.attention.unpaid_imminent'), icon: CircleDashed, tone: 'warning' },
 }
 
 /**

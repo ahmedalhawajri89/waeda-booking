@@ -47,6 +47,7 @@ import { fromNow, fullDate, relativeDayTime, time } from '@/lib/format'
 import { buildIcs, downloadIcs } from '@/lib/ics'
 import { rememberGuest, rememberedGuest, samePhone } from '@/lib/guestIdentity'
 import { digitsOnly, toLatinDigits } from '@/lib/digits'
+import { t } from '@/i18n'
 
 /**
  * The customer's own booking: see it, keep it, move it, or let it go.
@@ -142,7 +143,7 @@ async function open(p, quiet) {
   } catch {
     // One message for "no such reference" and "not yours", deliberately:
     // telling them apart would let anyone discover which references exist.
-    if (!quiet) toast.error('رقم الجوال لا يطابق هذا الحجز')
+    if (!quiet) toast.error(t('booking.manage.noMatch'))
     return false
   }
 }
@@ -165,7 +166,7 @@ async function verify(entered = phone.value, quiet = false) {
   try {
     if (isDemoBackend) {
       if (!phoneMatches(entered)) {
-        if (!quiet) toast.error('رقم الجوال لا يطابق هذا الحجز')
+        if (!quiet) toast.error(t('booking.manage.noMatch'))
         return
       }
       phone.value = entered
@@ -220,26 +221,31 @@ const STATE = computed(() => {
   const v = view.value
   if (!v) return null
   if (v.status === 'cancelled')
-    return { tone: 'muted', icon: X, title: 'أُلغي هذا الحجز', line: 'الوقت عاد متاحاً لغيرك.' }
+    return {
+      tone: 'muted',
+      icon: X,
+      title: t('booking.manage.cancelledTitle'),
+      line: t('booking.manage.cancelledLine'),
+    }
   if (!upcoming.value || v.status === 'completed' || v.status === 'no_show')
     return {
       tone: 'muted',
       icon: Check,
-      title: 'انتهى هذا الموعد',
-      line: 'نتمنى أن تكون الزيارة أعجبتك.',
+      title: t('booking.manage.pastTitle'),
+      line: t('booking.manage.pastLine'),
     }
   if (v.status === 'confirmed')
     return {
       tone: 'success',
       icon: Check,
-      title: 'موعدك مؤكد',
+      title: t('booking.manage.confirmedTitle'),
       line: `${relativeDayTime(v.startAt)} · ${fromNow(v.startAt)}`,
     }
   return {
     tone: 'warning',
     icon: Clock,
-    title: 'بانتظار التأكيد',
-    line: `${relativeDayTime(v.startAt)} · ستصلك رسالة قبل الموعد لتأكيد حضورك.`,
+    title: t('booking.manage.pendingTitle'),
+    line: t('booking.manage.pendingLine', { when: relativeDayTime(v.startAt) }),
   }
 })
 
@@ -252,8 +258,8 @@ const RECEIPT = computed(() => {
   const v = view.value
   if (!v || !upcoming.value || !['pending', 'confirmed'].includes(v.status)) return null
   return v.acknowledgedAt === null
-    ? { seen: false, text: `أُرسل إلى ${business.name}. تظهر هنا علامة الاستلام فور اطلاعهم عليه.` }
-    : { seen: true, text: `وصل حجزك إلى ${business.name}` }
+    ? { seen: false, text: t('booking.manage.unseen', { business: business.name }) }
+    : { seen: true, text: t('booking.manage.seen', { business: business.name }) }
 })
 
 /* ---------------------------------------------------------- keep it */
@@ -272,7 +278,10 @@ function addToCalendar() {
       start: v.startAt,
       end: v.endAt,
       location: business.address,
-      description: `رقم الحجز ${v.reference}\n${manageUrl.value}`,
+      description: t('booking.page.icsDescription', {
+        reference: v.reference,
+        url: manageUrl.value,
+      }),
     }),
   )
 }
@@ -280,7 +289,14 @@ function addToCalendar() {
 const shareUrl = computed(() => {
   const v = view.value
   if (!v) return '#'
-  const msg = `موعدي في ${business.name}\n${v.serviceName}\n${fullDate(v.startAt)} الساعة ${time(v.startAt)}\nرقم الحجز: ${v.reference}\n${manageUrl.value}`
+  const msg = t('booking.manage.shareMessage', {
+    business: business.name,
+    service: v.serviceName,
+    date: fullDate(v.startAt),
+    time: time(v.startAt),
+    reference: v.reference,
+    url: manageUrl.value,
+  })
   return `https://wa.me/?text=${encodeURIComponent(msg)}`
 })
 
@@ -365,15 +381,15 @@ async function saveMove() {
       }
     }
     moving.value = false
-    toast.success(`نُقل موعدك إلى ${relativeDayTime(newStart.value)}`)
+    toast.success(t('booking.manage.moved', { when: relativeDayTime(newStart.value) }))
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (e) {
     if (e?.status === 409 || isConflict(e)) {
-      toast.error('هذا الوقت حُجز قبل لحظات. اختر وقتاً آخر.')
+      toast.error(t('booking.manage.takenJustNow'))
       newStart.value = null
       avail.loadBusy(query.value.resources)
     } else {
-      toast.error('تعذّر تعديل الموعد. حاول مرة أخرى.')
+      toast.error(t('booking.manage.moveFailed'))
     }
   } finally {
     saving.value = false
@@ -401,10 +417,10 @@ async function cancel() {
     }
     askCancel.value = false
     moving.value = false
-    toast.success('أُلغي حجزك')
+    toast.success(t('booking.manage.cancelled'))
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch {
-    toast.error('تعذّر إلغاء الحجز. حاول مرة أخرى.')
+    toast.error(t('booking.manage.cancelFailed'))
   } finally {
     cancelling.value = false
   }
@@ -432,15 +448,18 @@ function moveInstead() {
         class="border-border bg-surface rounded-[var(--radius-xl)] border p-8 text-center"
       >
         <SearchX class="text-fg-faint mx-auto mb-3 h-10 w-10" aria-hidden="true" />
-        <h1 class="font-display text-fg mb-2 text-xl font-bold">لم نجد هذا الحجز</h1>
+        <h1 class="font-display text-fg mb-2 text-xl font-bold">
+          {{ t('booking.manage.notFoundTitle') }}
+        </h1>
         <p class="text-fg-muted mb-6 text-sm">
-          لا يوجد حجز بالرقم <span dir="ltr" class="font-semibold">{{ reference }}</span
-          >. تأكد من الرقم كما وصلك في رسالة التأكيد.
+          {{ t('booking.manage.notFoundBefore') }}
+          <span dir="ltr" class="font-semibold">{{ reference }}</span
+          >{{ t('booking.manage.notFoundAfter') }}
         </p>
         <RouterLink
           :to="bookPath"
           class="btn-brand inline-flex rounded-[var(--radius-md)] px-5 py-2.5 text-sm font-bold"
-          >احجز موعداً</RouterLink
+          >{{ t('booking.manage.book') }}</RouterLink
         >
       </div>
 
@@ -449,33 +468,35 @@ function moveInstead() {
         v-else-if="!verified"
         class="border-border bg-surface rounded-[var(--radius-xl)] border p-6 sm:p-8"
       >
-        <h1 class="font-display text-fg mb-1 text-xl font-bold">حجزك رقم</h1>
+        <h1 class="font-display text-fg mb-1 text-xl font-bold">
+          {{ t('booking.manage.yourBooking') }}
+        </h1>
         <p class="text-fg mb-4 text-lg font-bold" dir="ltr" data-numeric>{{ reference }}</p>
         <p class="text-fg-muted mb-6 text-sm leading-relaxed">
-          أدخل رقم الجوال الذي حجزت به لعرض الحجز وإدارته.
+          {{ t('booking.manage.enterPhone') }}
         </p>
         <div v-if="askingCode" class="space-y-3 text-center">
           <p class="text-fg text-sm font-bold">
-            أدخل الرمز المرسل إلى <span dir="ltr">{{ phone }}</span>
+            {{ t('booking.code.sentTo') }} <span dir="ltr">{{ phone }}</span>
           </p>
           <CodeInput ref="codeBox" :invalid="codeError" @complete="onCode" />
           <DemoCode v-if="code.shown.value" :code="code.shown.value" />
           <p v-if="codeError" class="text-danger-700 text-sm" role="alert">
-            الرمز غير صحيح. حاول مرة أخرى.
+            {{ t('booking.code.wrong') }}
           </p>
           <div class="text-fg-subtle text-sm">
             <span v-if="code.resendIn.value > 0" data-numeric>
-              إعادة الإرسال بعد {{ code.resendIn.value }} ثانية
+              {{ t('booking.code.resendIn', { n: code.resendIn.value }) }}
             </span>
             <button v-else type="button" class="text-fg font-semibold underline" @click="verify()">
-              أعد إرسال الرمز
+              {{ t('booking.code.resend') }}
             </button>
           </div>
         </div>
         <form v-else class="space-y-4" novalidate @submit.prevent="verify()">
           <BaseInput
             v-model="phone"
-            label="رقم الجوال"
+            :label="t('booking.fields.phone')"
             autocomplete="tel"
             inputmode="tel"
             type="tel"
@@ -485,9 +506,9 @@ function moveInstead() {
             placeholder="05XXXXXXXX"
             :error="
               phoneMissing
-                ? 'اكتب رقم جوالك أولاً'
+                ? t('booking.manage.phoneMissing')
                 : attempted && !verified && !checking && !askingCode
-                  ? 'الرقم لا يطابق هذا الحجز'
+                  ? t('booking.manage.phoneNoMatch')
                   : undefined
             "
           />
@@ -496,7 +517,7 @@ function moveInstead() {
             class="btn-brand w-full rounded-[var(--radius-md)] py-3 text-sm font-bold"
             :disabled="checking"
           >
-            عرض الحجز
+            {{ t('booking.manage.show') }}
           </button>
         </form>
       </div>
@@ -547,7 +568,8 @@ function moveInstead() {
             class="border-border bg-surface text-fg hover:bg-surface-hover flex flex-col items-center gap-1.5 rounded-[var(--radius-md)] border py-3 text-xs font-semibold"
             @click="addToCalendar"
           >
-            <CalendarPlus class="h-5 w-5" aria-hidden="true" /> أضف لتقويمك
+            <CalendarPlus class="h-5 w-5" aria-hidden="true" />
+            {{ t('booking.manage.addToCalendar') }}
           </button>
           <a
             :href="business.mapsUrl"
@@ -555,7 +577,7 @@ function moveInstead() {
             rel="noopener"
             class="border-border bg-surface text-fg hover:bg-surface-hover flex flex-col items-center gap-1.5 rounded-[var(--radius-md)] border py-3 text-xs font-semibold"
           >
-            <MapPin class="h-5 w-5" aria-hidden="true" /> الاتجاهات
+            <MapPin class="h-5 w-5" aria-hidden="true" /> {{ t('booking.manage.directions') }}
           </a>
           <a
             :href="shareUrl"
@@ -563,7 +585,7 @@ function moveInstead() {
             rel="noopener"
             class="border-border bg-surface text-fg hover:bg-surface-hover flex flex-col items-center gap-1.5 rounded-[var(--radius-md)] border py-3 text-xs font-semibold"
           >
-            <MessageCircle class="h-5 w-5" aria-hidden="true" /> شارك
+            <MessageCircle class="h-5 w-5" aria-hidden="true" /> {{ t('booking.manage.share') }}
           </a>
         </div>
 
@@ -575,7 +597,7 @@ function moveInstead() {
             class="btn-brand flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] py-3 text-sm font-bold"
             @click="openMove"
           >
-            <CalendarClock class="h-4 w-4" aria-hidden="true" /> تعديل الموعد
+            <CalendarClock class="h-4 w-4" aria-hidden="true" /> {{ t('booking.manage.change') }}
           </button>
 
           <section
@@ -585,17 +607,20 @@ function moveInstead() {
             aria-labelledby="move-h"
           >
             <div class="flex items-center justify-between">
-              <h2 id="move-h" class="text-fg font-bold">اختر موعداً جديداً</h2>
+              <h2 id="move-h" class="text-fg font-bold">{{ t('booking.manage.pickNew') }}</h2>
               <button
                 type="button"
                 class="text-fg-subtle hover:text-fg text-sm"
                 @click="moving = false"
               >
-                إغلاق
+                {{ t('booking.manage.close') }}
               </button>
             </div>
             <p class="text-fg-subtle -mt-3 text-[13px]">
-              نفس الخدمة<template v-if="view.resourceName"> مع {{ view.resourceName }}</template
+              {{ t('booking.manage.sameService')
+              }}<template v-if="view.resourceName">{{
+                t('booking.manage.withName', { name: view.resourceName })
+              }}</template
               >.
             </p>
 
@@ -607,7 +632,7 @@ function moveInstead() {
                 v-if="busyState === 'loading'"
                 class="grid grid-cols-3 gap-2 sm:grid-cols-4"
                 aria-busy="true"
-                aria-label="جاري تحميل الأوقات"
+                :aria-label="t('booking.slots.loading')"
               >
                 <span
                   v-for="n in 8"
@@ -620,27 +645,27 @@ function moveInstead() {
                 role="alert"
                 class="border-warning-100 bg-warning-50 text-warning-700 rounded-[var(--radius-md)] border px-4 py-4 text-center text-sm"
               >
-                تعذّر التحقق من الأوقات المحجوزة، فلم نعرضها حتى لا تختار وقتاً محجوزاً.
+                {{ t('booking.slots.busyFailed') }}
                 <button
                   type="button"
                   class="font-semibold underline"
                   @click="avail.loadBusy(query.resources)"
                 >
-                  إعادة المحاولة
+                  {{ t('booking.retry') }}
                 </button>
               </div>
               <p
                 v-else-if="!slots.length"
                 class="bg-surface-sunken text-fg-subtle rounded-[var(--radius-md)] px-4 py-6 text-center text-sm"
               >
-                لا أوقات متاحة في هذا اليوم. اختر يوماً آخر.
+                {{ t('booking.manage.noTimes') }}
               </p>
               <div v-else class="space-y-4" @keydown="arrowToRadio($event, $event.currentTarget)">
                 <div v-for="g in grouped" :key="g.key">
                   <p class="text-fg-subtle mb-2 text-xs">{{ g.label }}</p>
                   <div
                     role="radiogroup"
-                    :aria-label="`أوقات ${g.label}`"
+                    :aria-label="t('booking.slots.of', { label: g.label })"
                     class="grid grid-cols-3 gap-2 sm:grid-cols-4"
                   >
                     <button
@@ -687,7 +712,7 @@ function moveInstead() {
               :disabled="!newStart || saving"
               @click="saveMove"
             >
-              {{ saving ? 'جاري الحفظ…' : 'تأكيد الموعد الجديد' }}
+              {{ saving ? t('booking.manage.saving') : t('booking.manage.confirmNew') }}
             </button>
           </section>
 
@@ -696,7 +721,7 @@ function moveInstead() {
             class="text-fg-subtle hover:text-danger-700 mx-auto flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
             @click="askCancel = true"
           >
-            <CalendarX2 class="h-4 w-4" aria-hidden="true" /> إلغاء الحجز
+            <CalendarX2 class="h-4 w-4" aria-hidden="true" /> {{ t('booking.manage.cancel') }}
           </button>
         </template>
 
@@ -704,7 +729,7 @@ function moveInstead() {
           v-else-if="upcoming && view.status !== 'cancelled'"
           class="bg-surface-sunken text-fg-muted rounded-[var(--radius-md)] px-4 py-3 text-center text-sm"
         >
-          باقي أقل من ساعتين على موعدك. للتعديل أو الإلغاء الآن تواصل مع {{ business.name }}.
+          {{ t('booking.manage.tooLate', { business: business.name }) }}
         </p>
 
         <RouterLink
@@ -712,7 +737,7 @@ function moveInstead() {
           :to="bookPath"
           class="btn-brand flex items-center justify-center rounded-[var(--radius-md)] py-3 text-sm font-bold"
         >
-          احجز موعداً جديداً
+          {{ t('booking.manage.bookNew') }}
         </RouterLink>
       </div>
     </main>
@@ -733,10 +758,10 @@ function moveInstead() {
             class="bg-surface elev-modal animate-pop-in w-full max-w-md rounded-t-[var(--radius-xl)] p-6 sm:rounded-[var(--radius-xl)]"
           >
             <h2 id="cancel-h" class="font-display text-fg mb-2 text-lg font-bold">
-              تريد إلغاء موعدك؟
+              {{ t('booking.manage.cancelTitle') }}
             </h2>
             <p class="text-fg-muted mb-6 text-sm leading-relaxed">
-              إذا كان الوقت فقط لا يناسبك، تقدر تنقل الموعد ليوم آخر بدل إلغائه.
+              {{ t('booking.manage.cancelBody') }}
             </p>
             <div class="space-y-2">
               <button
@@ -744,7 +769,7 @@ function moveInstead() {
                 class="btn-brand w-full rounded-[var(--radius-md)] py-3 text-sm font-bold"
                 @click="moveInstead"
               >
-                تعديل الموعد بدلاً من ذلك
+                {{ t('booking.manage.moveInstead') }}
               </button>
               <button
                 type="button"
@@ -752,14 +777,16 @@ function moveInstead() {
                 :disabled="cancelling"
                 @click="cancel"
               >
-                {{ cancelling ? 'جاري الإلغاء…' : 'نعم، ألغِ الحجز' }}
+                {{
+                  cancelling ? t('booking.manage.cancelling') : t('booking.manage.confirmCancel')
+                }}
               </button>
               <button
                 type="button"
                 class="text-fg-subtle hover:text-fg w-full py-2 text-sm"
                 @click="askCancel = false"
               >
-                تراجع
+                {{ t('booking.manage.keep') }}
               </button>
             </div>
           </div>

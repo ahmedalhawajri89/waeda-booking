@@ -7,6 +7,7 @@ import { windowFor } from '@/lib/hours'
 import { assignLanes } from '@/lib/lanes'
 import { time } from '@/lib/format'
 import { BOOKING_STATUS, TONE_BLOCK } from '@/lib/status'
+import { t } from '@/i18n'
 
 /**
  * The day as a proportional timeline rather than a list. Free time reads as
@@ -68,7 +69,9 @@ const TONE = TONE_BLOCK
 </script>
 
 <template>
-  <div v-if="!bounds" class="text-fg-subtle px-4 py-10 text-center text-sm">مغلق في هذا اليوم.</div>
+  <div v-if="!bounds" class="text-fg-subtle px-4 py-10 text-center text-sm">
+    {{ t('booking.timeline.closed') }}
+  </div>
 
   <div v-else class="relative" :style="{ height: `${bounds.totalMin * PX_PER_MIN + 16}px` }">
     <!-- hour rail -->
@@ -87,7 +90,7 @@ const TONE = TONE_BLOCK
       v-if="nowTop !== null"
       class="pointer-events-none absolute z-20 flex w-full items-center gap-1.5"
       :style="{ top: `${nowTop}px` }"
-      aria-label="الوقت الحالي"
+      :aria-label="t('booking.timeline.now')"
     >
       <span class="w-14 shrink-0" />
       <span class="bg-primary h-2 w-2 shrink-0 rounded-full" />

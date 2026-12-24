@@ -1,6 +1,7 @@
 import { addDays, addMinutes, set, startOfDay } from 'date-fns'
 import { bookingReference } from '@/lib/id'
 import { DEFAULT_HOURS, DEFAULT_SERVICES, serviceById } from './catalog'
+import { L } from '@/i18n'
 
 /* Seed data is generated relative to "now" so the product always has a live
  * today. It deliberately contains the awkward cases — a scheduling conflict,
@@ -10,94 +11,159 @@ import { DEFAULT_HOURS, DEFAULT_SERVICES, serviceById } from './catalog'
 export const customers = [
   {
     id: 'c1',
-    name: 'أحمد سعيد',
+    name: L('أحمد سعيد', 'Ahmed Saeed'),
     phone: '0501234567',
     email: 'ahmed@example.com',
     createdAt: '2025-11-02T09:00:00.000Z',
   },
   {
     id: 'c2',
-    name: 'سارة خالد',
+    name: L('سارة خالد', 'Sara Khalid'),
     phone: '0552345678',
     email: 'sara@example.com',
     createdAt: '2025-12-14T09:00:00.000Z',
   },
-  { id: 'c3', name: 'محمد علي', phone: '0533456789', createdAt: '2026-01-08T09:00:00.000Z' },
+  {
+    id: 'c3',
+    name: L('محمد علي', 'Mohammed Ali'),
+    phone: '0533456789',
+    createdAt: '2026-01-08T09:00:00.000Z',
+  },
   {
     id: 'c4',
-    name: 'فاطمة أحمد',
+    name: L('فاطمة أحمد', 'Fatima Ahmed'),
     phone: '0544567890',
     email: 'fatima@example.com',
     createdAt: '2026-01-21T09:00:00.000Z',
   },
-  { id: 'c5', name: 'خالد الحربي', phone: '0565678901', createdAt: '2026-02-03T09:00:00.000Z' },
+  {
+    id: 'c5',
+    name: L('خالد الحربي', 'Khalid Al-Harbi'),
+    phone: '0565678901',
+    createdAt: '2026-02-03T09:00:00.000Z',
+  },
   {
     id: 'c6',
-    name: 'نورة القحطاني',
+    name: L('نورة القحطاني', 'Noura Al-Qahtani'),
     phone: '0576789012',
     email: 'noura@example.com',
     createdAt: '2026-02-19T09:00:00.000Z',
   },
-  { id: 'c7', name: 'عبدالله المطيري', phone: '0587890123', createdAt: '2026-03-05T09:00:00.000Z' },
+  {
+    id: 'c7',
+    name: L('عبدالله المطيري', 'Abdullah Al-Mutairi'),
+    phone: '0587890123',
+    createdAt: '2026-03-05T09:00:00.000Z',
+  },
   {
     id: 'c8',
-    name: 'ريم الشمري',
+    name: L('ريم الشمري', 'Reem Al-Shammari'),
     phone: '0598901234',
     email: 'reem@example.com',
     createdAt: '2026-03-27T09:00:00.000Z',
   },
-  { id: 'c9', name: 'يوسف الزهراني', phone: '0509012345', createdAt: '2026-04-11T09:00:00.000Z' },
+  {
+    id: 'c9',
+    name: L('يوسف الزهراني', 'Yousef Al-Zahrani'),
+    phone: '0509012345',
+    createdAt: '2026-04-11T09:00:00.000Z',
+  },
   {
     id: 'c10',
-    name: 'هند العتيبي',
+    name: L('هند العتيبي', 'Hind Al-Otaibi'),
     phone: '0510123456',
     email: 'hind@example.com',
     createdAt: '2026-05-02T09:00:00.000Z',
   },
-  { id: 'c11', name: 'ماجد الدوسري', phone: '0521234567', createdAt: '2026-06-16T09:00:00.000Z' },
+  {
+    id: 'c11',
+    name: L('ماجد الدوسري', 'Majed Al-Dosari'),
+    phone: '0521234567',
+    createdAt: '2026-06-16T09:00:00.000Z',
+  },
   {
     id: 'c12',
-    name: 'لمى السبيعي',
+    name: L('لمى السبيعي', 'Lama Al-Subaie'),
     phone: '0532345678',
     email: 'lama@example.com',
     createdAt: '2026-07-09T09:00:00.000Z',
   },
-  { id: 'c13', name: 'سلطان العنزي', phone: '0543456789', createdAt: '2026-01-15T09:00:00.000Z' },
+  {
+    id: 'c13',
+    name: L('سلطان العنزي', 'Sultan Al-Anazi'),
+    phone: '0543456789',
+    createdAt: '2026-01-15T09:00:00.000Z',
+  },
   {
     id: 'c14',
-    name: 'جود الغامدي',
+    name: L('جود الغامدي', 'Jood Al-Ghamdi'),
     phone: '0554567890',
     email: 'jood@example.com',
     createdAt: '2026-02-08T09:00:00.000Z',
   },
-  { id: 'c15', name: 'فيصل القرني', phone: '0565678912', createdAt: '2026-02-24T09:00:00.000Z' },
-  { id: 'c16', name: 'أمل الرشيدي', phone: '0576789023', createdAt: '2026-03-12T09:00:00.000Z' },
+  {
+    id: 'c15',
+    name: L('فيصل القرني', 'Faisal Al-Qarni'),
+    phone: '0565678912',
+    createdAt: '2026-02-24T09:00:00.000Z',
+  },
+  {
+    id: 'c16',
+    name: L('أمل الرشيدي', 'Amal Al-Rashidi'),
+    phone: '0576789023',
+    createdAt: '2026-03-12T09:00:00.000Z',
+  },
   {
     id: 'c17',
-    name: 'تركي الشهري',
+    name: L('تركي الشهري', 'Turki Al-Shehri'),
     phone: '0587890134',
     email: 'turki@example.com',
     createdAt: '2026-03-30T09:00:00.000Z',
   },
-  { id: 'c18', name: 'منيرة البقمي', phone: '0598901245', createdAt: '2026-04-18T09:00:00.000Z' },
-  { id: 'c19', name: 'بندر المالكي', phone: '0509012356', createdAt: '2026-05-06T09:00:00.000Z' },
+  {
+    id: 'c18',
+    name: L('منيرة البقمي', 'Munira Al-Baqami'),
+    phone: '0598901245',
+    createdAt: '2026-04-18T09:00:00.000Z',
+  },
+  {
+    id: 'c19',
+    name: L('بندر المالكي', 'Bandar Al-Malki'),
+    phone: '0509012356',
+    createdAt: '2026-05-06T09:00:00.000Z',
+  },
   {
     id: 'c20',
-    name: 'دانة الحارثي',
+    name: L('دانة الحارثي', 'Dana Al-Harthi'),
     phone: '0510123467',
     email: 'dana@example.com',
     createdAt: '2026-05-21T09:00:00.000Z',
   },
-  { id: 'c21', name: 'نايف العسيري', phone: '0521234578', createdAt: '2026-06-03T09:00:00.000Z' },
-  { id: 'c22', name: 'شهد الجهني', phone: '0532345689', createdAt: '2026-06-22T09:00:00.000Z' },
+  {
+    id: 'c21',
+    name: L('نايف العسيري', 'Naif Al-Asiri'),
+    phone: '0521234578',
+    createdAt: '2026-06-03T09:00:00.000Z',
+  },
+  {
+    id: 'c22',
+    name: L('شهد الجهني', 'Shahad Al-Juhani'),
+    phone: '0532345689',
+    createdAt: '2026-06-22T09:00:00.000Z',
+  },
   {
     id: 'c23',
-    name: 'راكان السهلي',
+    name: L('راكان السهلي', 'Rakan Al-Sahli'),
     phone: '0543456790',
     email: 'rakan@example.com',
     createdAt: '2026-06-29T09:00:00.000Z',
   },
-  { id: 'c24', name: 'وعد الثبيتي', phone: '0554567801', createdAt: '2026-07-04T09:00:00.000Z' },
+  {
+    id: 'c24',
+    name: L('وعد الثبيتي', 'Waad Al-Thubaiti'),
+    phone: '0554567801',
+    createdAt: '2026-07-04T09:00:00.000Z',
+  },
 ]
 
 /**
@@ -160,7 +226,7 @@ const SPECS = [
     status: 'confirmed',
     paymentStatus: 'unpaid',
     channel: 'online',
-    notes: 'تفضل الدفع نقداً عند الحضور.',
+    notes: L('تفضل الدفع نقداً عند الحضور.', 'Prefers to pay cash on arrival.'),
   },
   {
     dayOffset: 0,
@@ -192,7 +258,7 @@ const SPECS = [
     status: 'confirmed',
     paymentStatus: 'paid',
     channel: 'online',
-    notes: 'طاولة بجانب النافذة.',
+    notes: L('طاولة بجانب النافذة.', 'Table by the window.'),
   },
 
   // ---- tomorrow ----------------------------------------------------------
@@ -434,9 +500,9 @@ const SPECS = [
 ]
 
 const STATUS_EVENT = {
-  completed: { type: 'completed', summary: 'اكتملت الخدمة' },
-  cancelled: { type: 'cancelled', summary: 'أُلغي الحجز' },
-  no_show: { type: 'no_show', summary: 'لم يحضر العميل' },
+  completed: { type: 'completed', summary: L('اكتملت الخدمة', 'Service completed') },
+  cancelled: { type: 'cancelled', summary: L('أُلغي الحجز', 'Booking cancelled') },
+  no_show: { type: 'no_show', summary: L('لم يحضر العميل', 'Customer did not show up') },
 }
 
 /* ---- generated history ---------------------------------------------------
@@ -619,9 +685,15 @@ export function buildSeedBookings(now = new Date()) {
     const before = (hours) => addMinutes(start, -Math.round(hours * 60)).toISOString()
     const createdAt = before(lead)
 
-    const history = [{ at: createdAt, type: 'created', summary: 'أُنشئ الحجز' }]
+    const history = [
+      { at: createdAt, type: 'created', summary: L('أُنشئ الحجز', 'Booking created') },
+    ]
     if (spec.status !== 'pending') {
-      history.push({ at: before((lead * 2) / 3), type: 'confirmed', summary: 'تم تأكيد الحجز' })
+      history.push({
+        at: before((lead * 2) / 3),
+        type: 'confirmed',
+        summary: L('تم تأكيد الحجز', 'Booking confirmed'),
+      })
     }
     const prepaid = spec.prepaid ?? ['paid', 'deposit_paid'].includes(spec.paymentStatus)
     if (['paid', 'deposit_paid', 'refunded'].includes(spec.paymentStatus)) {
@@ -630,7 +702,10 @@ export function buildSeedBookings(now = new Date()) {
       history.push({
         at: prepaid ? before(lead / 3) : end.toISOString(),
         type: 'payment_recorded',
-        summary: spec.paymentStatus === 'paid' ? 'سُجّل الدفع كاملاً' : 'سُجّل عربون',
+        summary:
+          spec.paymentStatus === 'paid'
+            ? L('سُجّل الدفع كاملاً', 'Paid in full')
+            : L('سُجّل عربون', 'Deposit recorded'),
       })
     }
     const closing = STATUS_EVENT[spec.status]

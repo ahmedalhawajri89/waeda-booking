@@ -1,10 +1,11 @@
 ﻿<script setup>
 import { ref } from 'vue'
 import { Search, X } from 'lucide-vue-next'
+import { t } from '@/i18n'
 
 defineProps({
   modelValue: { type: String, required: true },
-  placeholder: { type: String, required: false, default: 'ابحث…' },
+  placeholder: { type: String, required: false, default: () => t('ui.searchPlaceholder') },
   shortcut: { type: Boolean, required: false, default: false },
 })
 
@@ -33,7 +34,7 @@ defineExpose({ focus: () => input.value?.focus() })
     <button
       v-if="modelValue"
       type="button"
-      aria-label="مسح البحث"
+      :aria-label="t('ui.clearSearch')"
       class="text-fg-faint hover:bg-surface-sunken hover:text-fg-muted absolute top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full"
       style="inset-inline-end: 8px"
       @click="emit('update:modelValue', '')"

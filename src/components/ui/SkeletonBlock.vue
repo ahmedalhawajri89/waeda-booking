@@ -1,4 +1,5 @@
 <script setup>
+import { t } from '@/i18n'
 /** Matches the geometry of the real content, so nothing jumps on load. */
 defineProps({
   variant: { type: String, required: false, default: 'text' },
@@ -12,7 +13,7 @@ const BAR = 'skeleton bg-surface-sunken rounded'
 </script>
 
 <template>
-  <div class="space-y-3" role="status" aria-live="polite" aria-label="جارٍ التحميل">
+  <div class="space-y-3" role="status" aria-live="polite" :aria-label="t('ui.loading')">
     <template v-for="i in count" :key="i">
       <div
         v-if="variant === 'text'"
@@ -36,6 +37,6 @@ const BAR = 'skeleton bg-surface-sunken rounded'
         <div class="h-3 w-2/3" :class="BAR" />
       </div>
     </template>
-    <span class="sr-only">جارٍ التحميل…</span>
+    <span class="sr-only">{{ t('ui.loadingDots') }}</span>
   </div>
 </template>

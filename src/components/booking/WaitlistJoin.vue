@@ -11,6 +11,7 @@ import { usePhoneCode } from '@/composables/usePhoneCode'
 import { dayLabel } from '@/lib/format'
 import { rememberGuest, rememberedGuest, samePhone } from '@/lib/guestIdentity'
 import { digitsOnly, toLatinDigits } from '@/lib/digits'
+import { t } from '@/i18n'
 
 /**
  * "Tell me if a time frees up." Offered on the booking page — open when the
@@ -46,17 +47,19 @@ const saving = ref(false)
 const touched = ref(false)
 
 const PARTS = [
-  { value: 'any', label: 'أي وقت', window: null },
-  { value: 'morning', label: 'الصبح', window: [9 * 60, 12 * 60] },
-  { value: 'noon', label: 'الظهر', window: [12 * 60, 15 * 60] },
-  { value: 'afternoon', label: 'العصر', window: [15 * 60, 18 * 60] },
-  { value: 'evening', label: 'المساء', window: [17 * 60, 21 * 60] },
+  { value: 'any', label: t('booking.waitlist.parts.any'), window: null },
+  { value: 'morning', label: t('booking.waitlist.parts.morning'), window: [9 * 60, 12 * 60] },
+  { value: 'noon', label: t('booking.waitlist.parts.noon'), window: [12 * 60, 15 * 60] },
+  { value: 'afternoon', label: t('booking.waitlist.parts.afternoon'), window: [15 * 60, 18 * 60] },
+  { value: 'evening', label: t('booking.waitlist.parts.evening'), window: [17 * 60, 21 * 60] },
 ]
 
 const phoneOk = computed(() => digitsOnly(phone.value).length >= 9)
-const nameError = computed(() => (touched.value && !name.value.trim() ? 'الاسم مطلوب' : undefined))
+const nameError = computed(() =>
+  touched.value && !name.value.trim() ? t('booking.fields.nameRequired') : undefined,
+)
 const phoneError = computed(() =>
-  touched.value && !phoneOk.value ? 'رقم الجوال غير مكتمل' : undefined,
+  touched.value && !phoneOk.value ? t('booking.fields.phoneShort') : undefined,
 )
 
 /**
@@ -128,7 +131,7 @@ async function onCode(entered) {
       class="text-primary-fg hover:text-primary-fg text-sm font-semibold"
       @click="open = true"
     >
-      لا يناسبك أي وقت؟ انضم لقائمة الانتظار
+      {{ t('booking.waitlist.open') }}
     </button>
 
     <div
@@ -141,24 +144,24 @@ async function onCode(entered) {
         role="status"
       >
         <BellRing class="h-4 w-4" aria-hidden="true" />
-        سجّلناك. إذا تفرّغ وقت {{ dayLabel(date) }} نرسل لك رسالة، وأول من يرد يأخذه.
+        {{ t('booking.waitlist.done', { day: dayLabel(date) }) }}
       </p>
 
       <div v-else-if="verifying" class="space-y-3 text-center">
         <p class="text-fg text-sm font-bold">
-          أدخل الرمز المرسل إلى <span dir="ltr">{{ phone }}</span>
+          {{ t('booking.code.sentTo') }} <span dir="ltr">{{ phone }}</span>
         </p>
         <CodeInput ref="codeBox" :invalid="codeError" @complete="onCode" />
         <DemoCode v-if="code.shown.value" :code="code.shown.value" />
         <p v-if="codeError" class="text-danger-700 text-sm" role="alert">
-          الرمز غير صحيح. حاول مرة أخرى.
+          {{ t('booking.code.wrong') }}
         </p>
         <div class="text-fg-subtle text-sm">
           <span v-if="code.resendIn.value > 0" data-numeric>
-            إعادة الإرسال بعد {{ code.resendIn.value }} ثانية
+            {{ t('booking.code.resendIn', { n: code.resendIn.value }) }}
           </span>
           <button v-else type="button" class="text-fg font-semibold underline" @click="askForCode">
-            أعد إرسال الرمز
+            {{ t('booking.code.resend') }}
           </button>
         </div>
       </div>
@@ -166,10 +169,14 @@ async function onCode(entered) {
       <form v-else class="space-y-3" @submit.prevent="join">
         <p class="text-fg flex items-center gap-2 text-sm font-bold">
           <BellRing class="text-primary-fg h-4 w-4" aria-hidden="true" />
-          {{ full ? 'هذا اليوم ممتلئ — نبّهني إذا تفرّغ وقت' : 'نبّهني إذا تفرّغ وقت' }}
+          {{ full ? t('booking.waitlist.titleFull') : t('booking.waitlist.title') }}
         </p>
 
-        <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="الوقت المفضّل">
+        <div
+          class="flex flex-wrap gap-1.5"
+          role="radiogroup"
+          :aria-label="t('booking.waitlist.preferred')"
+        >
           <label
             v-for="p in PARTS"
             :key="p.value"
@@ -188,14 +195,14 @@ async function onCode(entered) {
         <div class="grid gap-3 sm:grid-cols-2">
           <BaseInput
             v-model="name"
-            label="الاسم"
+            :label="t('booking.fields.name')"
             :icon="User"
             autocomplete="name"
             :error="nameError"
           />
           <BaseInput
             v-model="phone"
-            label="رقم الجوال"
+            :label="t('booking.fields.phone')"
             autocomplete="tel"
             inputmode="tel"
             type="tel"
@@ -206,7 +213,9 @@ async function onCode(entered) {
           />
         </div>
 
-        <BaseButton type="submit" variant="primary" :loading="saving">نبّهني</BaseButton>
+        <BaseButton type="submit" variant="primary" :loading="saving">{{
+          t('booking.waitlist.submit')
+        }}</BaseButton>
       </form>
     </div>
   </div>

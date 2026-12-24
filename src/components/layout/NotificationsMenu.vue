@@ -1,4 +1,5 @@
 <script setup>
+import { t } from '@/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -58,7 +59,7 @@ function markAllRead() {
   }
 }
 
-const nameOf = (b) => (b ? (bookings.hydrate(b).customer?.name ?? 'عميل') : 'عميل')
+const nameOf = (b) => (b ? (bookings.hydrate(b).customer?.name ?? t('ops.notify.customer')) : t('ops.notify.customer'))
 const recent = (at) => at && Date.now() - new Date(at).getTime() < WINDOW_MS
 
 /* ------------------------------------------------------------ needs you */
@@ -70,8 +71,8 @@ const needs = computed(() => {
       at: m.at,
       icon: MessageCircleWarning,
       tone: 'text-primary-fg bg-primary-soft',
-      title: `ردّ ${nameOf(b)}`,
-      body: `«${m.body}»`,
+      title: t('ops.notify.replyFrom', { name: nameOf(b) }),
+      body: t('ops.notify.quote', { text: m.body }),
       go: () =>
         router.push({ path: '/app/guard', query: { tab: 'conversations', c: m.bookingId } }),
     }
@@ -101,7 +102,7 @@ const latest = computed(() => {
         at: b.createdAt,
         icon: CalendarPlus,
         tone: 'text-fg bg-surface-sunken',
-        title: 'حجز جديد من صفحة الحجز',
+        title: t('ops.notify.newOnline'),
         body: `${nameOf(b)} · ${relativeDayTime(b.startAt)}`,
         go: () => emit('openBooking', b.id),
       })
@@ -114,7 +115,7 @@ const latest = computed(() => {
         at: cancel.at,
         icon: CalendarX2,
         tone: 'text-fg-muted bg-surface-sunken',
-        title: 'أُلغي موعد',
+        title: t('ops.notify.cancelled'),
         body: `${nameOf(b)} · ${relativeDayTime(b.startAt)}`,
         go: () => emit('openBooking', b.id),
       })
@@ -127,8 +128,8 @@ const latest = computed(() => {
         at: m.at,
         icon: Repeat,
         tone: 'text-success-700 bg-success-50',
-        title: 'أُعيد ملء موعد متفرّغ',
-        body: `حُجز لـ${customers.byId(m.customerId)?.name ?? 'عميل'}`,
+        title: t('ops.notify.refilled'),
+        body: t('ops.notify.bookedFor', { name: customers.byId(m.customerId)?.name ?? t('ops.notify.customer') }),
         go: () => router.push({ path: '/app/guard', query: { tab: 'refill' } }),
       })
     else if (m.direction === 'in' && m.intent === 'confirm' && !m.customerId)
@@ -137,7 +138,7 @@ const latest = computed(() => {
         at: m.at,
         icon: CircleCheck,
         tone: 'text-success-700 bg-success-50',
-        title: 'أكّد عميل حضوره',
+        title: t('ops.notify.confirmed'),
         body: nameOf(bookings.byId(m.bookingId)),
         go: () => emit('openBooking', m.bookingId),
       })
@@ -195,7 +196,7 @@ watch(
       :class="open && 'bg-surface-hover text-fg'"
       :aria-expanded="open"
       aria-haspopup="dialog"
-      :aria-label="unread ? `الإشعارات: ${unread} جديد` : 'الإشعارات'"
+      :aria-label="unread ? t('ops.notify.bellUnread', { n: unread }) : t('ops.notify.title')"
       @click="toggle"
     >
       <Bell class="h-5 w-5" aria-hidden="true" />
@@ -220,19 +221,19 @@ watch(
         v-if="open"
         ref="panel"
         role="dialog"
-        aria-label="الإشعارات"
+        :aria-label="t('ops.notify.title')"
         class="bg-surface border-border elev-modal fixed inset-x-3 top-16 z-50 flex max-h-[min(36rem,calc(100dvh-5rem))] flex-col overflow-hidden rounded-[var(--radius-lg)] border sm:absolute sm:inset-x-auto sm:top-full sm:mt-2 sm:w-[24rem]"
         style="inset-inline-end: 0"
       >
         <header class="border-border flex items-center justify-between border-b px-4 py-3">
-          <p class="text-fg text-sm font-bold">الإشعارات</p>
+          <p class="text-fg text-sm font-bold">{{ t('ops.notify.title') }}</p>
           <button
             v-if="unread"
             type="button"
             class="text-fg-subtle hover:text-fg flex items-center gap-1 text-xs font-semibold"
             @click="markAllRead"
           >
-            <CheckCheck class="h-3.5 w-3.5" aria-hidden="true" /> تعليم الكل كمقروء
+            <CheckCheck class="h-3.5 w-3.5" aria-hidden="true" /> {{ t('ops.notify.markAll') }}
           </button>
         </header>
 
@@ -241,13 +242,13 @@ watch(
             v-if="!needs.length && !latest.length"
             class="text-fg-subtle px-4 py-12 text-center text-sm"
           >
-            لا جديد. كل شيء تحت السيطرة.
+            {{ t('ops.notify.empty') }}
           </p>
 
           <template
             v-for="group in [
-              { title: 'تحتاجك', items: needs },
-              { title: 'آخر الأحداث', items: latest },
+              { title: t('ops.notify.needsYou'), items: needs },
+              { title: t('ops.notify.latest'), items: latest },
             ]"
             :key="group.title"
           >
@@ -283,7 +284,7 @@ watch(
                     <span
                       v-if="isNew(item)"
                       class="bg-primary mt-1.5 h-2 w-2 shrink-0 rounded-full"
-                      aria-label="جديد"
+                      :aria-label="t('ops.notify.new')"
                     />
                   </button>
                 </li>

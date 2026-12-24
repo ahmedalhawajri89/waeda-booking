@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { t } from '@/i18n'
 
 /**
  * Initials avatar. The tint is derived from the name, so the same customer is
@@ -32,7 +33,7 @@ const TINTS = [
 
 const initials = computed(() => {
   const parts = props.name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '؟'
+  if (parts.length === 0) return t('ui.unknownInitial')
   if (parts.length === 1) return parts[0].slice(0, 2)
   return (parts[0][0] ?? '') + (parts[parts.length - 1][0] ?? '')
 })

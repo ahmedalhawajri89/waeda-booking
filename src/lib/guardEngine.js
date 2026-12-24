@@ -1,6 +1,7 @@
 import { dayLabel, money, relativeDay, time } from './format'
 import { isAtStake, tierOf } from './risk'
 import { candidatesFor, freedSlots } from './waitlist'
+import { t, tm } from '@/i18n'
 
 /**
  * What the appointment guard does, as pure functions over data.
@@ -148,67 +149,45 @@ export { interpretReply, understandReply } from './replyRules'
  *           options?: string[], fallback?: boolean }} ctx
  */
 /** Every message about a booking ends the same way, so a reply is one key. */
-const REPLY_MENU = 'للتأكيد أرسل 1، ولموعد آخر 3، وللإلغاء 2.'
+const REPLY_MENU = t('guard.msg.menu')
 
 export function render(template, ctx) {
   const first = ctx.name.split(' ')[0]
-  const when = `${relativeDay(ctx.startAt)} الساعة ${time(ctx.startAt)}`
+  const when = t('guard.msg.when', { day: relativeDay(ctx.startAt), time: time(ctx.startAt) })
+  const slots = { first, service: ctx.service, when, menu: REPLY_MENU }
   switch (template) {
     case 'reminder':
-      return `مرحباً ${first}، نذكّرك بموعد ${ctx.service} ${when}.\n${REPLY_MENU}`
     case 'confirm_request':
-      return `مرحباً ${first}، موعدك ${ctx.service} ${when}.\n${REPLY_MENU}`
-    case 'deposit_request':
-      return `لتثبيت موعدك ${dayLabel(ctx.startAt)} نرجو دفع عربون ${money(ctx.depositMinor ?? 0)} — سيرسل لك فريقنا رابط الدفع.`
-    case 'release_notice':
-      return `لم يصلنا تأكيدك، فأُتيح موعد ${time(ctx.startAt)} لعميل آخر. يسعدنا حجز موعد جديد لك في أي وقت.`
     case 'ack_confirm':
-      return `تم تأكيد موعدك، نراك ${when} ✅`
+    case 'ack_rescheduled':
+    case 'backfill_offer':
+    case 'backfill_won':
+      return t(`guard.msg.${template}`, slots)
+    case 'deposit_request':
+      return t('guard.msg.deposit_request', {
+        day: dayLabel(ctx.startAt),
+        amount: money(ctx.depositMinor ?? 0),
+      })
+    case 'release_notice':
+      return t('guard.msg.release_notice', { time: time(ctx.startAt) })
     case 'ack_cancel':
-      return 'تم إلغاء موعدك. نتمنى رؤيتك قريباً.'
     case 'ack_handoff':
-      return 'شكراً لك، سيتواصل معك أحد فريقنا قريباً.'
+    case 'backfill_taken':
+    case 'backfill_declined':
+    case 'no_slots':
+      return t(`guard.msg.${template}`)
     case 'reschedule_offer':
       return [
-        ctx.fallback
-          ? 'لا يوجد وقت متاح في الموعد الذي طلبته، وهذه أقرب الأوقات المتاحة:'
-          : 'هذه أقرب الأوقات المتاحة:',
-        ...(ctx.options ?? []).map((at, i) => `${i + 1}) ${relativeDay(at)} ${time(at)}`),
-        'أرسل رقم الوقت المناسب.',
+        ctx.fallback ? t('guard.msg.offerFallback') : t('guard.msg.offerHead'),
+        ...(ctx.options ?? []).map((at, i) =>
+          t('guard.msg.offerOption', { n: i + 1, day: relativeDay(at), time: time(at) }),
+        ),
+        t('guard.msg.offerTail'),
       ].join('\n')
-    case 'ack_rescheduled':
-      return `تم نقل موعدك إلى ${when} ✅`
-    case 'backfill_offer':
-      return `مرحباً ${first}، تفرّغ موعد ${ctx.service} ${when}.\nلحجزه أرسل 1 — أول من يرد يأخذه.`
-    case 'backfill_won':
-      return `تم حجز الموعد لك ✅ نراك ${when}.`
-    case 'backfill_taken':
-      return 'عذراً، سبقك أحد إلى هذا الموعد. سنخبرك بالمواعيد القادمة.'
-    case 'backfill_declined':
-      return 'حسناً، سنخبرك بالمواعيد القادمة.'
-    case 'no_slots':
-      return 'لا يوجد وقت متاح قريباً لهذه الخدمة، وسيتواصل معك فريقنا لترتيب موعد.'
   }
 }
 
 /** A deposit is a third of the price, rounded to whole riyals. */
 export const depositFor = (priceMinor) => Math.round(priceMinor / 3 / 100) * 100
 
-export const TEMPLATE_LABEL = {
-  reminder: 'تذكير',
-  confirm_request: 'طلب تأكيد',
-  deposit_request: 'طلب عربون',
-  release_notice: 'إشعار تحرير',
-  ack_confirm: 'تأكيد الاستلام',
-  ack_cancel: 'تأكيد الإلغاء',
-  ack_handoff: 'تحويل للفريق',
-  reschedule_offer: 'عرض أوقات',
-  ack_rescheduled: 'تأكيد النقل',
-  no_slots: 'لا أوقات',
-  backfill_offer: 'عرض موعد متفرّغ',
-  backfill_won: 'تأكيد الحجز',
-  backfill_taken: 'سبقه غيره',
-  backfill_declined: 'اعتذار',
-  reply: 'رد العميل',
-  staff: 'رد الفريق',
-}
+export const TEMPLATE_LABEL = { ...tm('guard.template') }

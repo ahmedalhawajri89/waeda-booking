@@ -1,7 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { addDays, format, isSameDay, startOfDay } from 'date-fns'
-import { ar } from 'date-fns/locale'
 import {
   ArrowRight,
   CalendarPlus,
@@ -37,10 +36,11 @@ import { useGuestBusiness } from '@/composables/useGuestBusiness'
 import { inZone, nowInZone } from '@/lib/zone'
 import { usePhoneCode } from '@/composables/usePhoneCode'
 import { groupByPeriod, useGuestAvailability } from '@/composables/useGuestAvailability'
-import { duration, fullDate, money, time } from '@/lib/format'
+import { DATE_LOCALE, duration, fullDate, money, time } from '@/lib/format'
 import { buildIcs, downloadIcs } from '@/lib/ics'
 import { forgetGuest, rememberGuest, rememberedGuest, samePhone } from '@/lib/guestIdentity'
 import { digitsOnly, toLatinDigits } from '@/lib/digits'
+import { dataKey, t } from '@/i18n'
 
 /**
  * The guest booking page: one page, no account.
@@ -61,7 +61,7 @@ const customers = useCustomersStore()
 const settings = useSettingsStore()
 const { slug, managePath } = useGuestBusiness()
 
-const DRAFT_KEY = 'bookingpro:draft:v1'
+const DRAFT_KEY = dataKey('bookingpro:draft:v1')
 const ANY = 'any'
 
 /* ------------------------------------------------------------------ state */
@@ -145,11 +145,16 @@ watch(people, (list) => {
 const placesOnly = computed(
   () => allPeople.value.length > 0 && allPeople.value.every((p) => p.kind === 'place'),
 )
-const placeWord = computed(() =>
-  /ملاعب|رياض|بادل/.test(business.category ?? '') ? 'ملعب' : 'مكان',
+const placeKind = computed(() =>
+  /ملاعب|رياض|بادل|court|padel|sport/i.test(business.category ?? '') ? 'court' : 'place',
 )
-const whoLabel = computed(() => (placesOnly.value ? `أي ${placeWord.value}؟` : 'مع من؟'))
-const anyLabel = computed(() => (placesOnly.value ? `أول ${placeWord.value} متاح` : 'أي متاح'))
+const placeWord = computed(() => t(`booking.page.place.${placeKind.value}.word`))
+const whoLabel = computed(() =>
+  placesOnly.value ? t(`booking.page.place.${placeKind.value}.which`) : t('booking.page.who'),
+)
+const anyLabel = computed(() =>
+  placesOnly.value ? t(`booking.page.place.${placeKind.value}.first`) : t('booking.page.anyone'),
+)
 
 /* ------------------------------------------------------------- length */
 /** A length the service offers (60, 90, 120 on a court); null is its default. */
@@ -158,18 +163,23 @@ const durations = computed(() => durationsOf(service.value))
 const length = computed(() => durationMin.value ?? service.value?.durationMin ?? 0)
 
 const GENDERS = [
-  { value: 'any', label: 'الكل' },
-  { value: 'female', label: 'مختصات' },
-  { value: 'male', label: 'مختصون' },
+  { value: 'any', label: t('booking.page.genders.any') },
+  { value: 'female', label: t('booking.page.genders.female') },
+  { value: 'male', label: t('booking.page.genders.male') },
 ]
 
 /** Services the way the business sells them: by category, then by name. */
-const categories = computed(() => [...new Set(offered.value.map((s) => s.category ?? 'الخدمات'))])
+const categories = computed(() => [
+  ...new Set(offered.value.map((s) => s.category ?? t('booking.page.servicesFallback'))),
+])
 const catFilter = ref('all')
 const serviceGroups = computed(() =>
   categories.value
     .filter((c) => catFilter.value === 'all' || c === catFilter.value)
-    .map((c) => ({ name: c, items: offered.value.filter((s) => (s.category ?? 'الخدمات') === c) })),
+    .map((c) => ({
+      name: c,
+      items: offered.value.filter((s) => (s.category ?? t('booking.page.servicesFallback')) === c),
+    })),
 )
 const providersOf = (s) => bookableResources(s)
 
@@ -192,9 +202,9 @@ const busyState = avail.busyState
 /** Why a day shows no times: closed, its hours already over, or all taken. */
 const emptyDay = computed(() => {
   const w = windowFor(date.value, schedule)
-  if (!w) return 'لا يوجد دوام في هذا اليوم. اختر يوماً آخر.'
-  if (w.close <= new Date()) return 'انتهت أوقات هذا اليوم. اختر يوماً آخر.'
-  return 'كل الأوقات في هذا اليوم محجوزة. اختر يوماً آخر، أو اطلب أن ننبّهك إذا تفرّغ وقت.'
+  if (!w) return t('booking.page.emptyClosed')
+  if (w.close <= new Date()) return t('booking.page.emptyOver')
+  return t('booking.page.emptyFull')
 })
 const grouped = computed(() => groupByPeriod(slots.value))
 /** The one time Tab lands on: the chosen one, else the first free one. */
@@ -232,14 +242,10 @@ function pickSession(s) {
 // Full is full; taken by something else at that hour is just not available.
 const seatsLine = (s) =>
   s.blocked
-    ? 'غير متاحة'
+    ? t('booking.page.seats.blocked')
     : s.left === 0
-      ? 'ممتلئة'
-      : s.left === 1
-        ? 'بقي مقعد واحد'
-        : s.left <= 3
-          ? `بقي ${s.left} مقاعد`
-          : `${s.left} مقعداً متاحاً`
+      ? t('booking.page.seats.full')
+      : t('booking.page.seats.left', { n: s.left })
 const nameOf = (id) => allPeople.value.find((r) => r.id === id)?.name ?? ''
 
 const chosenSlot = computed(() => slots.value.find((s) => s.startAt === startAt.value) ?? null)
@@ -288,12 +294,14 @@ function takeNearest() {
 const phoneError = computed(() => {
   if (!touched.value && !left.value.phone) return undefined
   const digits = digitsOnly(phone.value)
-  if (!digits) return 'رقم الجوال مطلوب'
-  if (digits.length < 9) return 'رقم الجوال غير مكتمل'
+  if (!digits) return t('booking.fields.phoneRequired')
+  if (digits.length < 9) return t('booking.fields.phoneShort')
   return undefined
 })
 const nameError = computed(() =>
-  (touched.value || left.value.name) && !name.value.trim() ? 'الاسم مطلوب' : undefined,
+  (touched.value || left.value.name) && !name.value.trim()
+    ? t('booking.fields.nameRequired')
+    : undefined,
 )
 
 const done = computed(() => ({
@@ -305,10 +313,10 @@ const ready = computed(() => done.value.service && done.value.when && done.value
 
 /** What the one button on the page should do next. */
 const nextAction = computed(() => {
-  if (!done.value.service) return { label: 'اختر الخدمة', target: 'service' }
-  if (!done.value.when) return { label: 'اختر الموعد', target: 'when' }
-  if (!done.value.details) return { label: 'أكمل بياناتك', target: 'details' }
-  return { label: 'تأكيد الحجز', target: null }
+  if (!done.value.service) return { label: t('booking.page.next.service'), target: 'service' }
+  if (!done.value.when) return { label: t('booking.page.next.when'), target: 'when' }
+  if (!done.value.details) return { label: t('booking.page.next.details'), target: 'details' }
+  return { label: t('booking.page.next.confirm'), target: null }
 })
 
 function scrollTo(id) {
@@ -390,7 +398,7 @@ onMounted(async () => {
       name.value = d.name || name.value
       phone.value = d.phone || phone.value
       notes.value = d.notes ?? ''
-      if (d.startAt) toast.info('استأنفنا حجزك من حيث توقفت')
+      if (d.startAt) toast.info(t('booking.page.restored'))
       await nextTick()
       restoring = false
     }
@@ -451,7 +459,7 @@ async function onCode(entered) {
   try {
     token = await code.verify(phone.value.trim(), entered)
   } catch {
-    toast.error('تعذّر التحقق من الرمز. حاول مرة أخرى.')
+    toast.error(t('booking.page.verifyFailed'))
     codeBox.value?.clear()
     return
   }
@@ -537,7 +545,7 @@ async function book() {
     }
     // Anything else (offline, a server error) keeps the guest where they are,
     // code and details intact; the button tries again.
-    bookError.value = 'تعذّر إتمام الحجز. تحقّق من الاتصال ثم حاول مرة أخرى.'
+    bookError.value = t('booking.page.bookFailed')
   } finally {
     submitting.value = false
   }
@@ -563,23 +571,33 @@ function addToCalendar() {
       start,
       end,
       location: business.address,
-      description: `رقم الحجز ${reference.value}\n${manageUrl.value}`,
+      description: t('booking.page.icsDescription', {
+        reference: reference.value,
+        url: manageUrl.value,
+      }),
     }),
   )
 }
 
 const shareUrl = computed(() => {
   if (!booked.value || !service.value) return '#'
-  const msg = `حجزت موعداً في ${business.name}\n${service.value.name}\n${fullDate(booked.value.startAt)} الساعة ${time(booked.value.startAt)}\nرقم الحجز: ${reference.value}\n${manageUrl.value}`
+  const msg = t('booking.page.shareMessage', {
+    business: business.name,
+    service: service.value.name,
+    date: fullDate(booked.value.startAt),
+    time: time(booked.value.startAt),
+    reference: reference.value,
+    url: manageUrl.value,
+  })
   return `https://wa.me/?text=${encodeURIComponent(msg)}`
 })
 
 const dayTitle = computed(() =>
   isSameDay(date.value, nowInZone())
-    ? 'اليوم'
+    ? t('booking.today')
     : isSameDay(date.value, addDays(nowInZone(), 1))
-      ? 'غداً'
-      : format(date.value, 'EEEE d MMMM', { locale: ar }),
+      ? t('booking.tomorrow')
+      : format(date.value, t('booking.dayPattern'), { locale: DATE_LOCALE }),
 )
 </script>
 
@@ -595,9 +613,11 @@ const dayTitle = computed(() =>
         >
           <Check class="h-8 w-8" stroke-width="3" aria-hidden="true" />
         </span>
-        <h2 class="font-display text-fg mb-2 text-2xl font-bold">تم حجز موعدك</h2>
+        <h2 class="font-display text-fg mb-2 text-2xl font-bold">
+          {{ t('booking.page.doneTitle') }}
+        </h2>
         <p class="text-fg-muted mb-8 text-[15px]">
-          ستصلك رسالة على الواتساب قبل الموعد بيوم لتأكيد حضورك.
+          {{ t('booking.page.doneBody') }}
         </p>
       </div>
 
@@ -616,7 +636,7 @@ const dayTitle = computed(() =>
           class="border-border bg-surface text-fg hover:bg-surface-hover flex items-center justify-center gap-2 rounded-[var(--radius-md)] border py-3 text-sm font-bold"
           @click="addToCalendar"
         >
-          <CalendarPlus class="h-4 w-4" aria-hidden="true" /> أضف إلى تقويمك
+          <CalendarPlus class="h-4 w-4" aria-hidden="true" /> {{ t('booking.page.addToCalendar') }}
         </button>
         <a
           :href="shareUrl"
@@ -624,17 +644,17 @@ const dayTitle = computed(() =>
           rel="noopener"
           class="border-border bg-surface text-fg hover:bg-surface-hover flex items-center justify-center gap-2 rounded-[var(--radius-md)] border py-3 text-sm font-bold"
         >
-          <MessageCircle class="h-4 w-4" aria-hidden="true" /> شارك على واتساب
+          <MessageCircle class="h-4 w-4" aria-hidden="true" /> {{ t('booking.page.shareWhatsapp') }}
         </a>
       </div>
       <RouterLink
         :to="managePath(reference, manageToken)"
         class="btn-brand mt-2.5 flex items-center justify-center rounded-[var(--radius-md)] py-3 text-sm font-bold"
       >
-        إدارة الحجز
+        {{ t('booking.page.manage') }}
       </RouterLink>
       <p class="text-fg-subtle mt-4 text-center text-[13px]">
-        تقدر تعدّل الموعد أو تلغيه من رابط إدارة الحجز، دون أن تتصل.
+        {{ t('booking.page.manageNote') }}
       </p>
     </main>
 
@@ -645,7 +665,7 @@ const dayTitle = computed(() =>
         class="text-fg-subtle hover:text-fg mb-6 flex items-center gap-1.5 text-sm font-medium"
         @click="stage = 'form'"
       >
-        <ArrowRight class="h-4 w-4 ltr:rotate-180" aria-hidden="true" /> رجوع
+        <ArrowRight class="h-4 w-4 ltr:rotate-180" aria-hidden="true" /> {{ t('booking.back') }}
       </button>
       <div
         class="border-border bg-surface rounded-[var(--radius-xl)] border p-6 text-center sm:p-8"
@@ -655,35 +675,43 @@ const dayTitle = computed(() =>
         >
           <ShieldCheck class="h-6 w-6" aria-hidden="true" />
         </span>
-        <h2 class="font-display text-fg mb-2 text-xl font-bold">أدخل رمز التحقق</h2>
+        <h2 class="font-display text-fg mb-2 text-xl font-bold">
+          {{ t('booking.page.verifyTitle') }}
+        </h2>
         <p class="text-fg-muted mb-6 text-sm">
-          أرسلنا رمزاً من 4 أرقام على واتساب إلى
+          {{ t('booking.page.verifySent') }}
           <span class="text-fg font-semibold" dir="ltr">{{ phone }}</span>
           <button type="button" class="text-fg ms-1 font-semibold underline" @click="editPhone">
-            تعديل الرقم
+            {{ t('booking.page.editPhone') }}
           </button>
         </p>
 
         <CodeInput ref="codeBox" :invalid="codeError" @complete="onCode" />
         <p v-if="codeError" class="text-danger-700 mt-3 text-sm" role="alert">
-          الرمز غير صحيح. حاول مرة أخرى.
+          {{ t('booking.code.wrong') }}
         </p>
-        <p v-if="submitting" class="text-fg-subtle mt-3 text-sm">جاري تأكيد الحجز…</p>
+        <p v-if="submitting" class="text-fg-subtle mt-3 text-sm">
+          {{ t('booking.page.confirming') }}
+        </p>
         <div v-else-if="bookError" role="alert" class="text-danger-700 mt-3 text-sm">
           {{ bookError }}
-          <button type="button" class="font-semibold underline" @click="book">حاول مرة أخرى</button>
+          <button type="button" class="font-semibold underline" @click="book">
+            {{ t('booking.tryAgain') }}
+          </button>
         </div>
 
         <div class="text-fg-subtle mt-6 text-sm">
-          <span v-if="resendIn > 0" data-numeric>إعادة الإرسال بعد {{ resendIn }} ثانية</span>
+          <span v-if="resendIn > 0" data-numeric>{{
+            t('booking.code.resendIn', { n: resendIn })
+          }}</span>
           <button v-else type="button" class="text-fg font-semibold underline" @click="sendCode">
-            أعد إرسال الرمز
+            {{ t('booking.code.resend') }}
           </button>
         </div>
         <DemoCode v-if="code.shown.value" :code="code.shown.value" class="mt-6" />
       </div>
       <p class="text-fg-subtle mt-4 text-center text-xs">
-        نتحقق من الرقم مرة واحدة فقط على هذا الجهاز.
+        {{ t('booking.page.verifyOnce') }}
       </p>
     </main>
 
@@ -696,15 +724,15 @@ const dayTitle = computed(() =>
           class="border-border bg-surface flex items-center justify-between gap-3 rounded-[var(--radius-lg)] border px-4 py-3"
         >
           <p class="text-fg text-sm">
-            أهلاً <strong>{{ returning.name }}</strong
-            >، بياناتك محفوظة على هذا الجهاز.
+            {{ t('booking.page.hi') }} <strong>{{ returning.name }}</strong
+            >{{ t('booking.page.savedHere') }}
           </p>
           <button
             type="button"
             class="text-fg-subtle hover:text-fg shrink-0 text-sm underline"
             @click="notMe"
           >
-            لست أنا
+            {{ t('booking.page.notMe') }}
           </button>
         </div>
 
@@ -719,14 +747,14 @@ const dayTitle = computed(() =>
               <Check v-if="done.service" class="h-3.5 w-3.5" />
               <template v-else>1</template>
             </span>
-            الخدمة
+            {{ t('booking.page.service') }}
           </h2>
           <!-- categories -->
           <div
             v-if="categories.length > 1"
             class="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0"
             role="tablist"
-            aria-label="تصنيفات الخدمات"
+            :aria-label="t('booking.page.categories')"
           >
             <button
               v-for="c in ['all', ...categories]"
@@ -742,7 +770,7 @@ const dayTitle = computed(() =>
               "
               @click="catFilter = c"
             >
-              {{ c === 'all' ? 'الكل' : c }}
+              {{ c === 'all' ? t('booking.page.all') : c }}
             </button>
           </div>
 
@@ -800,7 +828,7 @@ const dayTitle = computed(() =>
                         <span class="text-fg-muted">{{
                           providersOf(s)
                             .map((p) => p.name)
-                            .join('، ')
+                            .join(t('booking.listSep'))
                         }}</span>
                       </span>
                     </span>
@@ -834,7 +862,7 @@ const dayTitle = computed(() =>
                 <Check v-if="done.when" class="h-3.5 w-3.5" />
                 <template v-else>2</template>
               </span>
-              الموعد
+              {{ t('booking.page.when') }}
             </h2>
             <button
               v-if="nearest && !group"
@@ -843,14 +871,14 @@ const dayTitle = computed(() =>
               @click="takeNearest"
             >
               <Zap class="text-primary-fg h-3.5 w-3.5" aria-hidden="true" />
-              أقرب موعد:
+              {{ t('booking.page.nearest') }}
               <span data-numeric
                 >{{
                   isSameDay(nearest.day, nowInZone())
-                    ? 'اليوم'
+                    ? t('booking.today')
                     : isSameDay(nearest.day, addDays(nowInZone(), 1))
-                      ? 'غداً'
-                      : format(nearest.day, 'EEEE', { locale: ar })
+                      ? t('booking.tomorrow')
+                      : format(nearest.day, 'EEEE', { locale: DATE_LOCALE })
                 }}
                 {{ nearest.slot.label }}</span
               >
@@ -861,7 +889,7 @@ const dayTitle = computed(() =>
             v-if="!service"
             class="border-border text-fg-subtle rounded-[var(--radius-lg)] border border-dashed px-4 py-8 text-center text-sm"
           >
-            اختر الخدمة أولاً لتظهر الأوقات المتاحة.
+            {{ t('booking.page.pickServiceFirst') }}
           </p>
 
           <!-- a class: its sessions, each with the seats left -->
@@ -871,20 +899,20 @@ const dayTitle = computed(() =>
             data-sessions
           >
             <p class="text-fg-muted mb-3 text-[13px] font-semibold">
-              الحصص القادمة · {{ service.capacity }} مقعداً في كل حصة
+              {{ t('booking.page.sessionsTitle', { n: service.capacity }) }}
             </p>
             <p
               v-if="!sessionList.length"
               class="bg-surface-sunken text-fg-subtle rounded-[var(--radius-md)] px-4 py-6 text-center text-sm"
             >
-              لا حصص مجدولة في الأسابيع القادمة.
+              {{ t('booking.page.noSessions') }}
             </p>
             <div v-else class="space-y-4">
               <div v-for="d in sessionDays" :key="d.key">
                 <p class="text-fg-subtle mb-2 text-xs">{{ d.label }}</p>
                 <div
                   role="radiogroup"
-                  :aria-label="`حصص ${d.label}`"
+                  :aria-label="t('booking.page.sessionsOn', { day: d.label })"
                   class="grid gap-2 sm:grid-cols-2"
                 >
                   <button
@@ -936,8 +964,15 @@ const dayTitle = computed(() =>
           >
             <!-- how long, when the service offers more than one length -->
             <div v-if="durations.length > 1">
-              <p class="text-fg-muted mb-2 text-[13px] font-semibold">المدة</p>
-              <div role="radiogroup" aria-label="المدة" class="flex flex-wrap gap-2" data-durations>
+              <p class="text-fg-muted mb-2 text-[13px] font-semibold">
+                {{ t('booking.page.length') }}
+              </p>
+              <div
+                role="radiogroup"
+                :aria-label="t('booking.page.length')"
+                class="flex flex-wrap gap-2"
+                data-durations
+              >
                 <button
                   v-for="d in durations"
                   :key="d"
@@ -964,7 +999,7 @@ const dayTitle = computed(() =>
             <div
               v-if="mixed"
               role="radiogroup"
-              aria-label="المختص"
+              :aria-label="t('booking.page.genderLabel')"
               class="bg-surface-sunken flex gap-1 rounded-[var(--radius-md)] p-1"
               data-gender
             >
@@ -1029,21 +1064,21 @@ const dayTitle = computed(() =>
             <!-- times -->
             <div>
               <p class="text-fg-muted mb-3 text-[13px] font-semibold">
-                الأوقات المتاحة {{ dayTitle }}
+                {{ t('booking.page.timesOn', { day: dayTitle }) }}
               </p>
               <p
                 v-if="slotTaken"
                 role="alert"
                 class="border-warning-100 bg-warning-50 text-warning-700 mb-3 rounded-[var(--radius-md)] border px-4 py-3 text-sm"
               >
-                الوقت الذي اخترته حُجز قبل لحظات. اختر وقتاً آخر من الأوقات المتاحة الآن.
+                {{ t('booking.page.slotTaken') }}
               </p>
               <!-- Until the taken times are known every time would look free. -->
               <div
                 v-if="busyState === 'loading'"
                 class="grid grid-cols-3 gap-2 sm:grid-cols-5"
                 aria-busy="true"
-                aria-label="جاري تحميل الأوقات"
+                :aria-label="t('booking.slots.loading')"
               >
                 <span
                   v-for="n in 10"
@@ -1056,9 +1091,9 @@ const dayTitle = computed(() =>
                 role="alert"
                 class="border-warning-100 bg-warning-50 text-warning-700 rounded-[var(--radius-md)] border px-4 py-4 text-center text-sm"
               >
-                تعذّر التحقق من الأوقات المحجوزة، فلم نعرضها حتى لا تختار وقتاً محجوزاً.
+                {{ t('booking.slots.busyFailed') }}
                 <button type="button" class="font-semibold underline" @click="loadBusy">
-                  إعادة المحاولة
+                  {{ t('booking.retry') }}
                 </button>
               </div>
               <p
@@ -1072,7 +1107,7 @@ const dayTitle = computed(() =>
                   <p class="text-fg-subtle mb-2 text-xs">{{ g.label }}</p>
                   <div
                     role="radiogroup"
-                    :aria-label="`أوقات ${g.label}`"
+                    :aria-label="t('booking.slots.of', { label: g.label })"
                     class="grid grid-cols-3 gap-2 sm:grid-cols-5"
                   >
                     <button
@@ -1083,7 +1118,11 @@ const dayTitle = computed(() =>
                       :aria-checked="startAt === s.startAt"
                       :tabindex="s.startAt === tabSlot ? 0 : -1"
                       :disabled="s.state !== 'available'"
-                      :aria-label="s.state === 'available' ? s.label : `${s.label}، غير متاح`"
+                      :aria-label="
+                        s.state === 'available'
+                          ? s.label
+                          : t('booking.slots.unavailable', { label: s.label })
+                      "
                       class="flex min-h-11 flex-col items-center justify-center rounded-[var(--radius-md)] border py-1 text-sm font-semibold transition-colors"
                       :class="
                         startAt === s.startAt
@@ -1130,14 +1169,14 @@ const dayTitle = computed(() =>
               <Check v-if="done.details" class="h-3.5 w-3.5" />
               <template v-else>3</template>
             </span>
-            بياناتك
+            {{ t('booking.page.details') }}
           </h2>
           <div
             class="border-border bg-surface grid gap-4 rounded-[var(--radius-lg)] border p-4 sm:grid-cols-2 sm:p-5"
           >
             <BaseInput
               v-model="name"
-              label="الاسم الكامل"
+              :label="t('booking.fields.fullName')"
               :icon="User"
               required
               autocomplete="name"
@@ -1146,7 +1185,7 @@ const dayTitle = computed(() =>
             />
             <BaseInput
               v-model="phone"
-              label="رقم الجوال"
+              :label="t('booking.fields.phone')"
               type="tel"
               :icon="Phone"
               ltr
@@ -1156,20 +1195,20 @@ const dayTitle = computed(() =>
               placeholder="05XXXXXXXX"
               :error="phoneError"
               @blur="left.phone = true"
-              hint="يصلك عليه التذكير وتأكيد الموعد."
+              :hint="t('booking.page.phoneHint')"
             />
             <BaseInput
               v-model="notes"
               class="sm:col-span-2"
-              label="ملاحظات للمنشأة"
+              :label="t('booking.page.notes')"
               type="textarea"
               :rows="2"
-              placeholder="اختياري"
+              :placeholder="t('booking.page.optional')"
             />
           </div>
           <p class="text-fg-subtle mt-3 flex items-center gap-1.5 text-xs">
             <ShieldCheck class="h-3.5 w-3.5" aria-hidden="true" />
-            لا تحتاج حساباً ولا كلمة مرور. نتحقق من رقمك مرة واحدة برمز على الواتساب.
+            {{ t('booking.page.noAccount') }}
           </p>
         </section>
       </div>
@@ -1177,33 +1216,33 @@ const dayTitle = computed(() =>
       <!-- summary: beside the form on desktop -->
       <aside class="hidden lg:block">
         <div class="border-border bg-surface sticky top-6 rounded-[var(--radius-xl)] border p-5">
-          <p class="text-fg mb-4 font-bold">ملخص الحجز</p>
+          <p class="text-fg mb-4 font-bold">{{ t('booking.page.summary') }}</p>
           <dl class="space-y-3 text-sm">
             <div class="flex justify-between gap-3">
-              <dt class="text-fg-subtle">الخدمة</dt>
+              <dt class="text-fg-subtle">{{ t('booking.page.service') }}</dt>
               <dd class="text-fg text-end font-semibold">{{ service?.name ?? '—' }}</dd>
             </div>
             <div class="flex justify-between gap-3">
-              <dt class="text-fg-subtle">{{ placesOnly ? placeWord : 'مع' }}</dt>
+              <dt class="text-fg-subtle">{{ placesOnly ? placeWord : t('booking.page.with') }}</dt>
               <dd class="text-fg font-semibold">
                 {{ resourceName ?? (who === ANY ? anyLabel : '—') }}
               </dd>
             </div>
             <div class="flex justify-between gap-3">
-              <dt class="text-fg-subtle">الموعد</dt>
+              <dt class="text-fg-subtle">{{ t('booking.page.when') }}</dt>
               <dd class="text-fg text-end font-semibold" data-numeric>
                 {{ startAt ? `${fullDate(startAt)} · ${time(startAt)}` : '—' }}
               </dd>
             </div>
             <div class="flex justify-between gap-3">
-              <dt class="text-fg-subtle">المدة</dt>
+              <dt class="text-fg-subtle">{{ t('booking.page.length') }}</dt>
               <dd class="text-fg font-semibold">
                 {{ service ? duration(length) : '—' }}
               </dd>
             </div>
           </dl>
           <div class="border-border mt-4 flex items-baseline justify-between border-t pt-4">
-            <span class="text-fg-subtle text-sm">الإجمالي</span>
+            <span class="text-fg-subtle text-sm">{{ t('booking.page.total') }}</span>
             <span class="text-fg text-xl font-bold" data-numeric>{{
               service ? money(price) : '—'
             }}</span>
@@ -1220,7 +1259,7 @@ const dayTitle = computed(() =>
           <p v-if="bookError" role="alert" class="text-danger-700 mt-3 text-center text-sm">
             {{ bookError }}
           </p>
-          <p class="text-fg-subtle mt-3 text-center text-xs">الدفع في المنشأة عند الحضور.</p>
+          <p class="text-fg-subtle mt-3 text-center text-xs">{{ t('booking.page.payThere') }}</p>
         </div>
       </aside>
 
@@ -1234,14 +1273,14 @@ const dayTitle = computed(() =>
         <div class="mx-auto flex max-w-6xl items-center gap-3">
           <div class="min-w-0 flex-1">
             <p class="text-fg truncate text-sm font-bold">
-              {{ service?.name ?? 'لم تختر خدمة بعد' }}
+              {{ service?.name ?? t('booking.page.noServiceYet') }}
             </p>
             <p class="text-fg-subtle truncate text-xs" data-numeric>
               <template v-if="startAt">{{ fullDate(startAt) }} · {{ time(startAt) }} · </template>
               {{ service ? money(price) : '' }}
             </p>
             <p v-if="service" class="text-fg-subtle truncate text-xs">
-              الدفع في المنشأة عند الحضور
+              {{ t('booking.page.payThereShort') }}
             </p>
           </div>
           <button

@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { Check, CheckCheck, Stethoscope } from 'lucide-vue-next'
 import PhoneFrame from './PhoneFrame.vue'
+import { t, tm } from '@/i18n'
 
 /**
  * The whole idea in one loop, left to right in reading order:
@@ -68,13 +69,14 @@ onBeforeUnmount(() => {
 })
 
 const TIMES = ['9:30', '10:00', '11:00', '11:30', '12:30', '1:00']
+const [D1, D2, D3] = tm('home.flow.day')
 const DAY = [
-  { time: '9:00', name: 'محمد العنزي', service: 'كشف عام' },
-  { time: '10:00', name: 'هند السبيعي', service: 'مراجعة' },
+  { time: '9:00', ...D1 },
+  { time: '10:00', ...D2 },
   { time: '11:00', name: null },
-  { time: '12:00', name: 'فيصل الدوسري', service: 'استشارة' },
+  { time: '12:00', ...D3 },
 ]
-const STEPS = ['العميل يحجز من رابطك', 'يصل الحجز لتقويمك', 'يؤكد حضوره قبل الموعد']
+const STEPS = tm('home.flow.steps')
 const stepOf = (s) => (s < 3 ? 0 : s < 4 ? 1 : 2)
 </script>
 
@@ -92,20 +94,22 @@ const stepOf = (s) => (s < 3 ? 0 : s < 4 ? 1 : 2)
                 <Stethoscope class="h-3.5 w-3.5" aria-hidden="true" />
               </span>
               <div class="min-w-0">
-                <p class="text-fg truncate text-[11px] font-bold">عيادات النخبة</p>
+                <p class="text-fg truncate text-[11px] font-bold">{{ t('home.flow.business') }}</p>
                 <p class="text-fg-faint text-[9px]" dir="ltr">waeda.app/nokhba</p>
               </div>
             </div>
 
-            <p class="text-fg-subtle mb-1.5 text-[9px] font-semibold">الخدمة</p>
+            <p class="text-fg-subtle mb-1.5 text-[9px] font-semibold">{{ t('home.flow.service') }}</p>
             <div
               class="border-primary bg-primary-soft mb-3 flex items-center justify-between rounded-md border px-2.5 py-2"
             >
-              <span class="text-fg text-[10px] font-bold">كشف عام</span>
-              <span class="text-fg-subtle text-[9px]" data-numeric>20 د · 150 ر.س</span>
+              <span class="text-fg text-[10px] font-bold">{{ t('home.flow.checkup') }}</span>
+              <span class="text-fg-subtle text-[9px]" data-numeric>{{ t('home.flow.checkupMeta') }}</span>
             </div>
 
-            <p class="text-fg-subtle mb-1.5 text-[9px] font-semibold">غداً، الأحد 12 أكتوبر</p>
+            <p class="text-fg-subtle mb-1.5 text-[9px] font-semibold">
+              {{ t('home.flow.tomorrow') }}
+            </p>
             <div class="mb-auto grid grid-cols-3 gap-1.5">
               <span
                 v-for="t in TIMES"
@@ -128,7 +132,7 @@ const stepOf = (s) => (s < 3 ? 0 : s < 4 ? 1 : 2)
                 stage >= 1 ? 'bg-primary text-fg-on-primary' : 'bg-surface-sunken text-fg-faint'
               "
               :style="stage === 1 ? 'transform: scale(.97)' : ''"
-              >تأكيد الحجز</span
+              >{{ t('home.flow.confirmBooking') }}</span
             >
 
             <!-- booked -->
@@ -142,8 +146,8 @@ const stepOf = (s) => (s < 3 ? 0 : s < 4 ? 1 : 2)
                 >
                   <Check class="h-6 w-6" stroke-width="3" />
                 </span>
-                <p class="text-fg mb-1 text-[13px] font-bold">تم حجز موعدك</p>
-                <p class="text-fg-subtle mb-3 text-[10px]">الأحد 11:00 ص مع د. سارة</p>
+                <p class="text-fg mb-1 text-[13px] font-bold">{{ t('home.flow.booked') }}</p>
+                <p class="text-fg-subtle mb-3 text-[10px]">{{ t('home.flow.bookedLine') }}</p>
                 <span
                   class="border-border text-fg rounded-full border px-2.5 py-1 text-[9px] font-semibold"
                   dir="ltr"
@@ -168,14 +172,14 @@ const stepOf = (s) => (s < 3 ? 0 : s < 4 ? 1 : 2)
       >
         <div class="mb-3 flex items-center justify-between">
           <div>
-            <p class="text-fg text-[13px] font-bold">تقويم الأحد</p>
-            <p class="text-fg-subtle text-[10px]">عيادات النخبة · د. سارة</p>
+            <p class="text-fg text-[13px] font-bold">{{ t('home.flow.calendar') }}</p>
+            <p class="text-fg-subtle text-[10px]">{{ t('home.flow.calendarSub') }}</p>
           </div>
           <span
             class="bg-surface-sunken text-fg rounded-full px-2.5 py-1 text-[10px] font-bold"
             data-numeric
           >
-            {{ stage >= 3 ? 14 : 13 }} موعداً
+            {{ t('home.flow.count', { n: stage >= 3 ? 14 : 13 }) }}
           </span>
         </div>
         <ul class="space-y-1.5">
@@ -202,14 +206,20 @@ const stepOf = (s) => (s < 3 ? 0 : s < 4 ? 1 : 2)
               "
             >
               <template v-if="stage >= 3">
-                <span class="land text-fg text-[11px] font-semibold">نورة القحطاني</span>
+                <span class="land text-fg text-[11px] font-semibold">{{ t('home.flow.newCustomer') }}</span>
                 <span
                   class="text-[10px] font-bold"
                   :class="stage >= 6 ? 'text-success-700' : 'text-primary-fg'"
-                  >{{ stage >= 6 ? 'مؤكد' : stage >= 4 ? 'بانتظار التأكيد' : 'حجز جديد' }}</span
+                  >{{
+                    stage >= 6
+                      ? t('home.flow.confirmed')
+                      : stage >= 4
+                        ? t('home.flow.awaiting')
+                        : t('home.flow.newBooking')
+                  }}</span
                 >
               </template>
-              <span v-else class="text-fg-faint text-[10px]">متاح</span>
+              <span v-else class="text-fg-faint text-[10px]">{{ t('home.flow.free') }}</span>
             </div>
           </li>
         </ul>
@@ -230,19 +240,20 @@ const stepOf = (s) => (s < 3 ? 0 : s < 4 ? 1 : 2)
                 <Stethoscope class="h-3.5 w-3.5" aria-hidden="true" />
               </span>
               <div>
-                <p class="text-fg text-[11px] font-bold">عيادات النخبة</p>
-                <p class="text-fg-faint text-[9px]">{{ stage === 5 ? 'يكتب…' : 'واتساب' }}</p>
+                <p class="text-fg text-[11px] font-bold">{{ t('home.flow.business') }}</p>
+                <p class="text-fg-faint text-[9px]">{{
+                  stage === 5 ? t('home.flow.typing') : t('home.flow.whatsapp')
+                }}</p>
               </div>
             </div>
             <div class="bg-surface-sunken flex-1 space-y-2 px-3 py-3">
-              <p class="text-fg-faint text-center text-[9px]">السبت</p>
+              <p class="text-fg-faint text-center text-[9px]">{{ t('home.flow.saturday') }}</p>
               <Transition name="bubble">
                 <div
                   v-if="stage >= 4"
                   class="bg-surface text-fg elev-raised me-5 rounded-lg rounded-ss-[4px] px-2.5 py-2 text-[10px] leading-relaxed"
                 >
-                  مرحباً نورة، نذكّرك بموعدك غداً الساعة 11:00 ص مع د. سارة. للتأكيد أرسلي 1،
-                  وللإلغاء 2.
+                  {{ t('home.flow.reminder') }}
                 </div>
               </Transition>
               <Transition name="bubble">
@@ -258,7 +269,7 @@ const stepOf = (s) => (s < 3 ? 0 : s < 4 ? 1 : 2)
                   v-if="stage >= 6"
                   class="bg-surface text-fg elev-raised me-5 rounded-lg rounded-ss-[4px] px-2.5 py-2 text-[10px] leading-relaxed"
                 >
-                  تم تأكيد موعدك. نراك غداً.
+                  {{ t('home.flow.done') }}
                 </div>
               </Transition>
             </div>

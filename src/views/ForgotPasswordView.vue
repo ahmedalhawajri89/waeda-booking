@@ -5,8 +5,10 @@ import { ArrowRight, KeyRound, Loader2, Mail, MailCheck } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import AppLogo from '@/components/ui/AppLogo.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
+import LangSwitch from '@/components/ui/LangSwitch.vue'
 import { useAuthStore } from '@/stores/auth'
 import { isDemoBackend } from '@/data/repository'
+import { t } from '@/i18n'
 
 /**
  * A forgotten password, step one: where to send the link.
@@ -27,7 +29,7 @@ const demoLink = ref(null)
 
 const emailError = () =>
   touched.value && !/^\S+@\S+\.\S+$/.test(email.value.trim())
-    ? 'أدخل بريداً إلكترونياً صحيحاً'
+    ? t('auth.forgot.emailInvalid')
     : undefined
 
 const wait = ref(0)
@@ -52,11 +54,7 @@ async function send() {
     sent.value = true
     startWait()
   } catch (e) {
-    toast.error(
-      e?.status === 429
-        ? 'طلبات كثيرة خلال وقت قصير. انتظر دقيقة ثم حاول.'
-        : 'تعذّر الإرسال. حاول مرة أخرى.',
-    )
+    toast.error(e?.status === 429 ? t('auth.forgot.tooMany') : t('auth.forgot.failed'))
   } finally {
     submitting.value = false
   }
@@ -65,7 +63,10 @@ async function send() {
 
 <template>
   <div class="bg-canvas flex min-h-screen flex-col px-4 py-6 sm:px-10">
-    <AppLogo compact />
+    <div class="flex items-center justify-between gap-2">
+      <AppLogo compact />
+      <LangSwitch />
+    </div>
 
     <main class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
       <div
@@ -79,15 +80,15 @@ async function send() {
           >
             <KeyRound class="h-5 w-5" aria-hidden="true" />
           </span>
-          <h1 class="font-display text-fg mb-2 text-2xl font-bold">نسيت كلمة المرور؟</h1>
+          <h1 class="font-display text-fg mb-2 text-2xl font-bold">{{ t('auth.forgot.title') }}</h1>
           <p class="text-fg-muted mb-6 text-sm leading-relaxed">
-            أدخل بريد حسابك، ونرسل لك رابطاً تعيّن منه كلمة مرور جديدة.
+            {{ t('auth.forgot.sub') }}
           </p>
 
           <form class="space-y-4" novalidate @submit.prevent="send">
             <BaseInput
               v-model="email"
-              label="البريد الإلكتروني"
+              :label="t('auth.email')"
               type="email"
               :icon="Mail"
               autocomplete="email"
@@ -101,7 +102,7 @@ async function send() {
               :disabled="submitting"
             >
               <Loader2 v-if="submitting" class="h-4 w-4 animate-spin" aria-hidden="true" />
-              أرسل رابط الاستعادة
+              {{ t('auth.forgot.send') }}
             </button>
           </form>
         </template>
@@ -114,15 +115,17 @@ async function send() {
           >
             <MailCheck class="h-5 w-5" aria-hidden="true" />
           </span>
-          <h1 class="font-display text-fg mb-2 text-2xl font-bold" role="status">تحقق من بريدك</h1>
+          <h1 class="font-display text-fg mb-2 text-2xl font-bold" role="status">
+            {{ t('auth.forgot.sentTitle') }}
+          </h1>
           <p class="text-fg-muted mb-1 text-sm leading-relaxed">
-            إن كان لهذا البريد حساب في وعدة، فقد أرسلنا إليه رابط الاستعادة:
+            {{ t('auth.forgot.sentBody') }}
           </p>
           <p class="text-fg mb-5 text-sm font-semibold" dir="ltr" style="text-align: start">
             {{ email.trim() }}
           </p>
           <p class="text-fg-subtle mb-6 text-xs leading-relaxed">
-            الرابط صالح لمدة ساعة. لم يصلك؟ انظر في مجلد الرسائل غير المرغوبة، أو تأكد من البريد.
+            {{ t('auth.forgot.sentNote') }}
           </p>
 
           <div
@@ -130,12 +133,12 @@ async function send() {
             class="border-border bg-surface-sunken mb-4 rounded-[var(--radius-md)] border border-dashed p-3"
           >
             <p class="text-fg-subtle mb-2 text-xs">
-              نسخة تجريبية بلا بريد فعلي، فهذا هو الرابط الذي كان سيصلك:
+              {{ t('auth.forgot.demo') }}
             </p>
             <RouterLink
               :to="demoLink"
               class="text-fg text-sm font-semibold underline underline-offset-4"
-              >افتح رابط الاستعادة</RouterLink
+              >{{ t('auth.forgot.openLink') }}</RouterLink
             >
           </div>
 
@@ -147,16 +150,17 @@ async function send() {
               @click="send"
             >
               <template v-if="wait > 0"
-                >أعد الإرسال بعد <span data-numeric>{{ wait }}</span> ث</template
+                >{{ t('auth.forgot.resendIn') }} <span data-numeric>{{ wait }}</span>
+                {{ t('auth.forgot.seconds') }}</template
               >
-              <template v-else>أعد الإرسال</template>
+              <template v-else>{{ t('auth.forgot.resend') }}</template>
             </button>
             <button
               type="button"
               class="text-fg-subtle hover:text-fg px-2 text-sm font-semibold"
               @click="sent = false"
             >
-              بريد آخر
+              {{ t('auth.forgot.otherEmail') }}
             </button>
           </div>
         </template>
@@ -167,7 +171,7 @@ async function send() {
         class="text-fg-muted hover:text-fg mt-6 flex items-center justify-center gap-1.5 text-sm font-semibold"
       >
         <ArrowRight class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
-        العودة لتسجيل الدخول
+        {{ t('auth.backToLogin') }}
       </RouterLink>
     </main>
   </div>

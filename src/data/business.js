@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { setBusinessZone } from '@/lib/zone'
 import { currentPublicOrg } from '@/data/api/client'
+import { L } from '@/i18n'
 
 /**
  * The business a page is about: who, what kind of place, and where.
@@ -10,10 +11,10 @@ import { currentPublicOrg } from '@/data/api/client'
  * The defaults are the demo clinic, which is also what the demo backend runs.
  */
 export const DEFAULT_BUSINESS = {
-  name: 'مركز الريحان',
+  name: L('مركز الريحان', 'Al Rayhan Center'),
   slug: 'alrayhan',
-  category: 'عيادة جلدية وتجميل',
-  address: 'حي الياسمين، الرياض',
+  category: L('عيادة جلدية وتجميل', 'Dermatology and aesthetics clinic'),
+  address: L('حي الياسمين، الرياض', 'Al Yasmin, Riyadh'),
 }
 
 /** Words that describe the kind of place rather than name it. */
@@ -27,6 +28,9 @@ export const initialOf = (name) =>
     .trim()
     // The article is not the name: "الريحان" stands for "ر".
     .replace(/^ال(?=\S{2,})/, '')
+    // The same in English: "Dr. Sara" → "S", "Al Rayhan Center" → "R".
+    .replace(/^(dr|mr|mrs|ms|eng)\.?\s+/i, '')
+    .replace(/^al[-\s](?=\S{2,})/i, '')
     .charAt(0) || '•'
 
 export const business = reactive({

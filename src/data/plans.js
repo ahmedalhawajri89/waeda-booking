@@ -9,11 +9,13 @@
  *
  * Mirrored by api/config/plans.php, value for value.
  */
+import { t } from '@/i18n'
+
 export const PLANS = [
   {
     key: 'free',
-    name: 'المجانية',
-    tagline: 'لتجربة الحجز الذاتي في منشأة صغيرة',
+    name: t('plans.free.name'),
+    tagline: t('plans.free.tagline'),
     priceMinor: 0,
     staff: 1,
     messages: 50,
@@ -21,8 +23,8 @@ export const PLANS = [
   },
   {
     key: 'basic',
-    name: 'الأساسية',
-    tagline: 'لمنشأة بفريق صغير وحجوزات يومية',
+    name: t('plans.basic.name'),
+    tagline: t('plans.basic.tagline'),
     priceMinor: 9900,
     staff: 3,
     messages: 300,
@@ -30,8 +32,8 @@ export const PLANS = [
   },
   {
     key: 'pro',
-    name: 'الاحترافية',
-    tagline: 'لمنشأة مزدحمة يكلّفها كل موعد ضائع',
+    name: t('plans.pro.name'),
+    tagline: t('plans.pro.tagline'),
     priceMinor: 24900,
     staff: 10,
     messages: 1000,

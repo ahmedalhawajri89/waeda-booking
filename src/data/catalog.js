@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 import { iconFor } from '@/lib/icons'
 import { applyBusiness } from './business'
 import { DEFAULT_PRAYER } from './cities'
+import { L } from '@/i18n'
 
 /**
  * The business's own configuration: what it sells, on what, and when.
@@ -39,15 +40,15 @@ import { DEFAULT_PRAYER } from './cities'
 export const DEFAULT_RESOURCES = [
   {
     id: 'r1',
-    name: 'د. سارة العتيبي',
-    role: 'أخصائية جلدية وتجميل',
+    name: L('د. سارة العتيبي', 'Dr. Sara Al-Otaibi'),
+    role: L('أخصائية جلدية وتجميل', 'Dermatology and aesthetics specialist'),
     gender: 'female',
     isActive: true,
   },
   {
     id: 'r2',
-    name: 'د. خالد المطيري',
-    role: 'استشاري جلدية وليزر',
+    name: L('د. خالد المطيري', 'Dr. Khalid Al-Mutairi'),
+    role: L('استشاري جلدية وليزر', 'Consultant dermatologist, laser'),
     gender: 'male',
     isActive: true,
   },
@@ -56,9 +57,12 @@ export const DEFAULT_RESOURCES = [
 export const DEFAULT_SERVICES = [
   {
     id: 's1',
-    name: 'استشارة جلدية',
-    category: 'الاستشارات',
-    description: 'فحص البشرة ومناقشة حالتك ووضع خطة علاج مناسبة.',
+    name: L('استشارة جلدية', 'Skin consultation'),
+    category: L('الاستشارات', 'Consultations'),
+    description: L(
+      'فحص البشرة ومناقشة حالتك ووضع خطة علاج مناسبة.',
+      'A skin exam, a talk about your concerns, and a treatment plan.',
+    ),
     durationMin: 30,
     bufferMin: 10,
     priceMinor: 15000,
@@ -68,9 +72,12 @@ export const DEFAULT_SERVICES = [
   },
   {
     id: 's2',
-    name: 'تنظيف بشرة عميق',
-    category: 'العناية بالبشرة',
-    description: 'تنظيف وتقشير وترطيب، مناسب لكل أنواع البشرة.',
+    name: L('تنظيف بشرة عميق', 'Deep facial cleansing'),
+    category: L('العناية بالبشرة', 'Skin care'),
+    description: L(
+      'تنظيف وتقشير وترطيب، مناسب لكل أنواع البشرة.',
+      'Cleansing, exfoliation and moisturizing. Suitable for all skin types.',
+    ),
     durationMin: 45,
     bufferMin: 15,
     priceMinor: 22000,
@@ -80,9 +87,12 @@ export const DEFAULT_SERVICES = [
   },
   {
     id: 's3',
-    name: 'جلسة ليزر',
-    category: 'الليزر',
-    description: 'جلسة إزالة شعر بالليزر لمنطقة كاملة، بأجهزة معتمدة.',
+    name: L('جلسة ليزر', 'Laser session'),
+    category: L('الليزر', 'Laser'),
+    description: L(
+      'جلسة إزالة شعر بالليزر لمنطقة كاملة، بأجهزة معتمدة.',
+      'Laser hair removal for one full area, on approved devices.',
+    ),
     durationMin: 120,
     bufferMin: 30,
     priceMinor: 45000,

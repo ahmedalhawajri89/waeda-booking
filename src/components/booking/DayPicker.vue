@@ -1,7 +1,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { addDays, format, isSameDay, startOfDay } from 'date-fns'
-import { ar } from 'date-fns/locale'
+import { DATE_LOCALE } from '@/lib/format'
+import { isAr, t } from '@/i18n'
 import { nowInZone } from '@/lib/zone'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 
@@ -39,7 +40,7 @@ const days = computed(() =>
   }),
 )
 
-const label = computed(() => format(days.value[0].date, 'MMMM yyyy', { locale: ar }))
+const label = computed(() => format(days.value[0].date, 'MMMM yyyy', { locale: DATE_LOCALE }))
 
 /** The day Tab lands on: the chosen one when it is on this week, else the first open one. */
 const tabDay = computed(
@@ -55,7 +56,9 @@ function pick(d) {
 }
 
 function onKey(e, i) {
-  const step = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0
+  const forward = isAr ? 'ArrowLeft' : 'ArrowRight'
+  const backward = isAr ? 'ArrowRight' : 'ArrowLeft'
+  const step = e.key === forward ? 1 : e.key === backward ? -1 : 0
   if (!step) return
   e.preventDefault()
   for (let j = i + step; j >= 0 && j < 7; j += step) {
@@ -77,7 +80,7 @@ function onKey(e, i) {
           type="button"
           class="border-border text-fg-muted hover:bg-surface-hover grid h-11 w-11 place-items-center rounded-[var(--radius-md)] border disabled:opacity-40"
           :disabled="page === 0"
-          aria-label="الأسبوع السابق"
+          :aria-label="t('booking.days.prevWeek')"
           @click="page--"
         >
           <ChevronRight class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
@@ -86,7 +89,7 @@ function onKey(e, i) {
           type="button"
           class="border-border text-fg-muted hover:bg-surface-hover grid h-11 w-11 place-items-center rounded-[var(--radius-md)] border disabled:opacity-40"
           :disabled="page >= weeks - 1"
-          aria-label="الأسبوع التالي"
+          :aria-label="t('booking.days.nextWeek')"
           @click="page++"
         >
           <ChevronLeft class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
@@ -94,7 +97,7 @@ function onKey(e, i) {
       </div>
     </div>
 
-    <div role="radiogroup" aria-label="اختر اليوم" class="grid grid-cols-7 gap-1.5">
+    <div role="radiogroup" :aria-label="t('booking.days.pickDay')" class="grid grid-cols-7 gap-1.5">
       <button
         v-for="(d, i) in days"
         :id="`day-${i}`"
@@ -102,7 +105,7 @@ function onKey(e, i) {
         type="button"
         role="radio"
         :aria-checked="isSameDay(d.date, modelValue)"
-        :aria-label="`${format(d.date, 'EEEE d MMMM', { locale: ar })}${d.closed ? '، مغلق' : d.full ? '، محجوز بالكامل' : ''}`"
+        :aria-label="`${format(d.date, t('booking.dayPattern'), { locale: DATE_LOCALE })}${d.closed ? t('booking.days.closed') : d.full ? t('booking.days.full') : ''}`"
         :disabled="d.closed"
         :tabindex="d.date === tabDay ? 0 : -1"
         class="flex flex-col items-center gap-0.5 rounded-[var(--radius-md)] border pt-2 pb-2.5 transition-colors disabled:cursor-not-allowed"
@@ -116,7 +119,9 @@ function onKey(e, i) {
         @click="pick(d)"
         @keydown="onKey($event, i)"
       >
-        <span class="text-[11px] opacity-75">{{ format(d.date, 'EEE', { locale: ar }) }}</span>
+        <span class="text-[11px] opacity-75">{{
+          format(d.date, 'EEE', { locale: DATE_LOCALE })
+        }}</span>
         <span class="text-base font-bold" data-numeric>{{ format(d.date, 'd') }}</span>
         <span
           class="h-1.5 w-1.5 rounded-full"

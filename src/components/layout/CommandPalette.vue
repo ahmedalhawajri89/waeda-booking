@@ -23,6 +23,7 @@ import { relativeDayTime } from '@/lib/format'
 import { BOOKING_STATUS } from '@/lib/status'
 import Kbd from '@/components/ui/Kbd.vue'
 import { digitsOnly } from '@/lib/digits'
+import { t } from '@/i18n'
 
 /**
  * Ctrl/⌘+K: one box for finding anything and doing anything.
@@ -65,19 +66,19 @@ watch(
 const go = (path) => () => router.push(path)
 
 const PAGES = [
-  { label: 'اليوم', icon: Sun, run: go('/app') },
-  { label: 'التقويم', icon: CalendarDays, run: go('/app/calendar') },
-  { label: 'الحجوزات', icon: ListChecks, run: go('/app/bookings') },
-  { label: 'العملاء', icon: Users, run: go('/app/customers') },
-  { label: 'مساعد الحضور', icon: ShieldCheck, run: go('/app/guard') },
-  { label: 'التحليلات', icon: BarChart3, run: go('/app/analytics') },
-  { label: 'الإعدادات', icon: Settings, run: go('/app/settings') },
+  { label: t('app.titles.today'), icon: Sun, run: go('/app') },
+  { label: t('app.titles.calendar'), icon: CalendarDays, run: go('/app/calendar') },
+  { label: t('app.titles.bookings'), icon: ListChecks, run: go('/app/bookings') },
+  { label: t('app.titles.customers'), icon: Users, run: go('/app/customers') },
+  { label: t('app.titles.guard'), icon: ShieldCheck, run: go('/app/guard') },
+  { label: t('app.titles.analytics'), icon: BarChart3, run: go('/app/analytics') },
+  { label: t('app.titles.settings'), icon: Settings, run: go('/app/settings') },
 ]
 
 const actions = computed(() => [
-  { label: 'حجز جديد', hint: 'N', icon: CalendarPlus, run: () => emit('newBooking') },
+  { label: t('ops.palette.newBooking'), hint: 'N', icon: CalendarPlus, run: () => emit('newBooking') },
   {
-    label: theme.isDark.value ? 'الوضع الفاتح' : 'الوضع الليلي',
+    label: theme.isDark.value ? t('ops.palette.lightMode') : t('ops.palette.darkMode'),
     icon: theme.isDark.value ? Sun : Moon,
     run: theme.toggle,
   },
@@ -88,11 +89,11 @@ const digits = (s) => digitsOnly(s)
 const groups = computed(() => {
   const q = query.value.trim()
   const ql = q.toLowerCase()
-  const match = (label) => !q || label.includes(q)
+  const match = (label) => !q || label.toLowerCase().includes(ql)
 
   const out = []
   const acts = actions.value.filter((a) => match(a.label))
-  if (acts.length) out.push({ title: 'إجراءات', items: acts })
+  if (acts.length) out.push({ title: t('ops.palette.actions'), items: acts })
 
   if (q) {
     const d = digits(q)
@@ -116,9 +117,9 @@ const groups = computed(() => {
       .slice(0, 6)
     if (found.length) {
       out.push({
-        title: 'حجوزات',
+        title: t('ops.palette.bookings'),
         items: found.map((b) => ({
-          label: `${customers.byId(b.customerId)?.name ?? 'عميل'} · ${relativeDayTime(b.startAt)}`,
+          label: `${customers.byId(b.customerId)?.name ?? t('ops.palette.customer')} · ${relativeDayTime(b.startAt)}`,
           hint: `${b.reference} · ${BOOKING_STATUS[b.status].label}`,
           icon: CalendarDays,
           run: () => emit('openBooking', b.id),
@@ -135,13 +136,13 @@ const groups = computed(() => {
         icon: User,
         run: go(`/app/customers?customer=${c.id}`),
       }))
-    if (people.length) out.push({ title: 'عملاء', items: people })
+    if (people.length) out.push({ title: t('ops.palette.customers'), items: people })
 
     out.push({
-      title: 'بحث',
+      title: t('ops.palette.search'),
       items: [
         {
-          label: `ابحث عن «${q}» في كل الحجوزات`,
+          label: t('ops.palette.searchAll', { q }),
           icon: Search,
           run: go(`/app/bookings?q=${encodeURIComponent(q)}`),
         },
@@ -150,7 +151,7 @@ const groups = computed(() => {
   }
 
   const pages = PAGES.filter((p) => match(p.label))
-  if (pages.length) out.push({ title: 'انتقال', items: pages })
+  if (pages.length) out.push({ title: t('ops.palette.goTo'), items: pages })
   return out
 })
 
@@ -192,7 +193,7 @@ const indexOf = (item) => flat.value.indexOf(item)
           ref="panel"
           role="dialog"
           aria-modal="true"
-          aria-label="لوحة الأوامر"
+          :aria-label="t('ops.palette.label')"
           class="bg-surface-raised border-border elev-modal animate-pop-in w-full max-w-xl overflow-hidden rounded-[var(--radius-xl)] border"
         >
           <div class="border-border flex items-center gap-3 border-b px-4">
@@ -205,7 +206,7 @@ const indexOf = (item) => flat.value.indexOf(item)
               aria-expanded="true"
               aria-controls="palette-results"
               :aria-activedescendant="flat.length ? `palette-item-${active}` : undefined"
-              placeholder="ابحث عن حجز أو عميل، أو اكتب أمراً…"
+              :placeholder="t('ops.palette.placeholder')"
               class="text-fg placeholder:text-fg-faint h-14 min-w-0 flex-1 bg-transparent text-base outline-none"
               autocomplete="off"
               @keydown="onKeydown"
@@ -215,7 +216,7 @@ const indexOf = (item) => flat.value.indexOf(item)
 
           <div id="palette-results" role="listbox" class="max-h-[55vh] overflow-y-auto p-2">
             <p v-if="flat.length === 0" class="text-fg-subtle px-3 py-8 text-center text-sm">
-              لا نتائج لـ «{{ query }}»
+              {{ t('ops.palette.noResults', { q: query }) }}
             </p>
             <div v-for="g in groups" :key="g.title" class="mb-1">
               <p class="text-fg-faint px-3 pt-2 pb-1 text-[11px] font-semibold">{{ g.title }}</p>
@@ -240,13 +241,13 @@ const indexOf = (item) => flat.value.indexOf(item)
                 <span class="min-w-0 flex-1">
                   <span class="text-fg block truncate text-sm font-medium">{{ item.label }}</span>
                   <span
-                    v-if="item.hint && g.title !== 'إجراءات'"
+                    v-if="item.hint && g.title !== t('ops.palette.actions')"
                     class="text-fg-subtle block truncate text-xs"
                   >
                     {{ item.hint }}
                   </span>
                 </span>
-                <Kbd v-if="item.hint && g.title === 'إجراءات'">{{ item.hint }}</Kbd>
+                <Kbd v-if="item.hint && g.title === t('ops.palette.actions')">{{ item.hint }}</Kbd>
                 <CornerDownLeft
                   v-else-if="indexOf(item) === active"
                   class="text-fg-faint h-4 w-4 shrink-0"
@@ -259,9 +260,9 @@ const indexOf = (item) => flat.value.indexOf(item)
           <div
             class="border-border text-fg-faint flex items-center gap-4 border-t px-4 py-2 text-[11px]"
           >
-            <span class="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> تنقّل</span>
-            <span class="flex items-center gap-1"><Kbd>↵</Kbd> تنفيذ</span>
-            <span class="flex items-center gap-1"><Kbd>Esc</Kbd> إغلاق</span>
+            <span class="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> {{ t('ops.palette.move') }}</span>
+            <span class="flex items-center gap-1"><Kbd>↵</Kbd> {{ t('ops.palette.run') }}</span>
+            <span class="flex items-center gap-1"><Kbd>Esc</Kbd> {{ t('ops.palette.close') }}</span>
           </div>
         </div>
       </div>

@@ -1,0 +1,31 @@
+// The public site's bar and footer.
+export default {
+  main: 'الرئيسية',
+  links: {
+    sectors: 'القطاعات',
+    how: 'كيف يعمل',
+    calculator: 'حاسبة الغياب',
+    pricing: 'الأسعار',
+    faq: 'الأسئلة',
+  },
+  dashboard: 'لوحة التحكم',
+  login: 'تسجيل الدخول',
+  start: 'ابدأ مجاناً',
+  openMenu: 'فتح القائمة',
+  closeMenu: 'إغلاق القائمة',
+  footer: {
+    about: 'نظام حجز مواعيد للمنشآت الخدمية. رابط حجز، تقويم لفريقك، وتذكير يقلّل الغياب.',
+    product: 'المنتج',
+    sectors: 'القطاعات',
+    try: 'جرّب',
+    clinics: 'العيادات',
+    salons: 'الصالونات',
+    training: 'مراكز التدريب',
+    restaurants: 'المطاعم والمقاهي',
+    bookingPage: 'صفحة الحجز',
+    dashboard: 'لوحة التحكم',
+    register: 'إنشاء حساب',
+    copyright: '© {year} وعدة',
+    made: 'صُنع للمنشآت العربية',
+  },
+}

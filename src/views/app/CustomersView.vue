@@ -25,6 +25,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseDrawer from '@/components/ui/BaseDrawer.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import { digitsOnly } from '@/lib/digits'
+import { locale, t } from '@/i18n'
 
 const emit = defineEmits(['openBooking'])
 
@@ -67,20 +68,20 @@ function statsFor(customerId) {
 
 const DAY = 86400000
 const SEGMENTS = [
-  { value: 'all', label: 'الكل', test: () => true },
-  { value: 'regular', label: 'منتظمون', test: (st) => st.completed >= 3 },
-  { value: 'new', label: 'جدد', test: (st) => st.total <= 1 },
+  { value: 'all', label: t('app.customers.seg.all'), test: () => true },
+  { value: 'regular', label: t('app.customers.seg.regular'), test: (st) => st.completed >= 3 },
+  { value: 'new', label: t('app.customers.seg.new'), test: (st) => st.total <= 1 },
   {
     value: 'lapsed',
-    label: 'لم يعودوا منذ مدة',
+    label: t('app.customers.seg.lapsed'),
     test: (st) => !st.next && st.last && Date.now() - new Date(st.last.startAt) > 60 * DAY,
   },
-  { value: 'noshow', label: 'غابوا من قبل', test: (st) => st.noShow > 0 },
+  { value: 'noshow', label: t('app.customers.seg.noshow'), test: (st) => st.noShow > 0 },
 ]
 const segment = ref('all')
 
 const SORTS = {
-  name: (a, b) => a.c.name.localeCompare(b.c.name, 'ar'),
+  name: (a, b) => a.c.name.localeCompare(b.c.name, locale),
   visits: (a, b) => a.st.completed - b.st.completed,
   last: (a, b) => (a.st.last?.startAt ?? '').localeCompare(b.st.last?.startAt ?? ''),
   next: (a, b) => (a.st.next?.startAt ?? '9').localeCompare(b.st.next?.startAt ?? '9'),
@@ -108,12 +109,12 @@ const rows = computed(() => {
 const results = computed(() => rows.value.map((r) => r.c))
 
 const COLS = [
-  { key: 'name', label: 'العميل' },
-  { key: 'visits', label: 'الزيارات', end: true },
-  { key: 'last', label: 'آخر زيارة' },
-  { key: 'next', label: 'الموعد القادم' },
-  { key: 'noshow', label: 'الغياب', end: true },
-  { key: 'spend', label: 'المدفوع', end: true },
+  { key: 'name', label: t('app.customers.col.name') },
+  { key: 'visits', label: t('app.customers.col.visits'), end: true },
+  { key: 'last', label: t('app.customers.col.last') },
+  { key: 'next', label: t('app.customers.col.next') },
+  { key: 'noshow', label: t('app.customers.col.noshow'), end: true },
+  { key: 'spend', label: t('app.customers.col.spend'), end: true },
 ]
 
 const waLink = (phone) => {
@@ -126,14 +127,14 @@ const stats = computed(() => (selected.value ? statsFor(selected.value.id) : nul
 
 function exportCsv() {
   const columns = [
-    { header: 'الاسم', value: (c) => c.name },
-    { header: 'الجوال', value: (c) => c.phone },
-    { header: 'البريد', value: (c) => c.email ?? '' },
-    { header: 'إجمالي الحجوزات', value: (c) => statsFor(c.id).total },
-    { header: 'مكتملة', value: (c) => statsFor(c.id).completed },
-    { header: 'لم يحضر', value: (c) => statsFor(c.id).noShow },
-    { header: 'إجمالي المدفوع', value: (c) => (statsFor(c.id).spend / 100).toFixed(2) },
-    { header: 'ملاحظات', value: (c) => c.notes ?? '' },
+    { header: t('app.customers.csv.name'), value: (c) => c.name },
+    { header: t('app.customers.csv.phone'), value: (c) => c.phone },
+    { header: t('app.customers.csv.email'), value: (c) => c.email ?? '' },
+    { header: t('app.customers.csv.total'), value: (c) => statsFor(c.id).total },
+    { header: t('app.customers.csv.completed'), value: (c) => statsFor(c.id).completed },
+    { header: t('app.customers.csv.noShow'), value: (c) => statsFor(c.id).noShow },
+    { header: t('app.customers.csv.spend'), value: (c) => (statsFor(c.id).spend / 100).toFixed(2) },
+    { header: t('app.customers.csv.notes'), value: (c) => c.notes ?? '' },
   ]
   downloadCsv(`customers-${format(new Date(), 'yyyy-MM-dd')}`, results.value, columns)
 }
@@ -143,21 +144,21 @@ function exportCsv() {
   <div class="w-full p-4 lg:p-6 2xl:px-8">
     <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <p class="text-fg-subtle text-sm">من يزورك، كم مرة، ومن غاب عنك.</p>
+        <p class="text-fg-subtle text-sm">{{ t('app.customers.intro') }}</p>
       </div>
       <div class="flex items-center gap-3">
         <p class="text-fg-subtle text-sm">
-          <span data-numeric>{{ results.length }}</span> عميل
+          <span data-numeric>{{ results.length }}</span> {{ t('app.customers.count', { n: results.length }) }}
         </p>
         <BaseButton size="sm" :icon="Download" :disabled="results.length === 0" @click="exportCsv">
-          تصدير
+          {{ t('app.customers.export') }}
         </BaseButton>
       </div>
     </header>
 
     <div class="mb-4 space-y-3">
-      <SearchInput v-model="query" class="max-w-md" placeholder="ابحث بالاسم أو رقم الجوال" />
-      <div class="flex flex-wrap gap-1.5" role="group" aria-label="شرائح العملاء">
+      <SearchInput v-model="query" class="max-w-md" :placeholder="t('app.customers.searchPlaceholder')" />
+      <div class="flex flex-wrap gap-1.5" role="group" :aria-label="t('app.customers.segments')">
         <button
           v-for="sg in SEGMENTS"
           :key="sg.value"
@@ -187,16 +188,16 @@ function exportCsv() {
         v-else-if="results.length === 0 && (query || segment !== 'all')"
         variant="no-results"
         :icon="UserSearch"
-        title="لا عميل بهذا الاسم أو الرقم"
-        description="تأكد من الرقم، أو أنشئ الحجز مباشرة وسيُضاف العميل تلقائياً."
+        :title="t('app.customers.noMatchTitle')"
+        :description="t('app.customers.noMatchText')"
       />
 
       <EmptyState
         v-else-if="results.length === 0"
         variant="first-run"
         :icon="Users"
-        title="لا عملاء بعد"
-        description="يُضاف العملاء تلقائياً عند إنشاء أول حجز لهم."
+        :title="t('app.customers.emptyTitle')"
+        :description="t('app.customers.emptyText')"
       />
 
       <template v-else>
@@ -292,16 +293,16 @@ function exportCsv() {
               <span class="min-w-0 flex-1">
                 <span class="text-fg block truncate text-sm font-semibold">{{ r.c.name }}</span>
                 <span class="text-fg-subtle block truncate text-xs">
-                  <span data-numeric>{{ r.st.completed }}</span> زيارة
+                  <span data-numeric>{{ r.st.completed }}</span> {{ t('app.customers.visits', { n: r.st.completed }) }}
                   <template v-if="r.st.next">
-                    · القادم {{ relativeDay(r.st.next.startAt) }}</template
+                    · {{ t('app.customers.nextOn', { day: relativeDay(r.st.next.startAt) }) }}</template
                   >
                 </span>
               </span>
               <span
                 v-if="r.st.noShow"
                 class="bg-danger-50 text-danger-700 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                >غاب {{ r.st.noShow }}</span
+                >{{ t('app.customers.missed', { n: r.st.noShow }) }}</span
               >
             </button>
           </li>
@@ -321,7 +322,7 @@ function exportCsv() {
             :href="`tel:${selected.phone}`"
             class="border-border bg-surface text-fg hover:bg-surface-hover flex items-center justify-center gap-2 rounded-[var(--radius-md)] border py-2.5 text-sm font-semibold"
           >
-            <Phone class="h-4 w-4" aria-hidden="true" /> اتصال
+            <Phone class="h-4 w-4" aria-hidden="true" /> {{ t('app.customers.call') }}
           </a>
           <a
             :href="waLink(selected.phone)"
@@ -329,20 +330,20 @@ function exportCsv() {
             rel="noopener"
             class="border-border bg-surface text-fg hover:bg-surface-hover flex items-center justify-center gap-2 rounded-[var(--radius-md)] border py-2.5 text-sm font-semibold"
           >
-            <MessageCircle class="h-4 w-4" aria-hidden="true" /> واتساب
+            <MessageCircle class="h-4 w-4" aria-hidden="true" /> {{ t('app.customers.whatsapp') }}
           </a>
         </div>
         <dl class="grid grid-cols-2 gap-3">
           <div class="surface p-3">
-            <dt class="text-fg-subtle text-xs">إجمالي الحجوزات</dt>
+            <dt class="text-fg-subtle text-xs">{{ t('app.customers.total') }}</dt>
             <dd class="text-fg mt-1 text-xl font-bold" data-numeric>{{ stats.total }}</dd>
           </div>
           <div class="surface p-3">
-            <dt class="text-fg-subtle text-xs">مكتملة</dt>
+            <dt class="text-fg-subtle text-xs">{{ t('app.customers.completed') }}</dt>
             <dd class="text-fg mt-1 text-xl font-bold" data-numeric>{{ stats.completed }}</dd>
           </div>
           <div class="surface p-3">
-            <dt class="text-fg-subtle text-xs">لم يحضر</dt>
+            <dt class="text-fg-subtle text-xs">{{ t('app.customers.noShow') }}</dt>
             <dd
               class="mt-1 text-xl font-bold"
               :class="stats.noShow ? 'text-danger-700' : 'text-fg'"
@@ -352,7 +353,7 @@ function exportCsv() {
             </dd>
           </div>
           <div class="surface p-3">
-            <dt class="text-fg-subtle text-xs">إجمالي المدفوع</dt>
+            <dt class="text-fg-subtle text-xs">{{ t('app.customers.spend') }}</dt>
             <dd class="text-fg mt-1 text-xl font-bold" data-numeric>
               {{ money(stats.spend) }}
             </dd>
@@ -360,7 +361,7 @@ function exportCsv() {
         </dl>
 
         <section v-if="stats.upcoming.length">
-          <h3 class="text-fg-muted mb-2 text-[13px] font-semibold">مواعيد قادمة</h3>
+          <h3 class="text-fg-muted mb-2 text-[13px] font-semibold">{{ t('app.customers.upcoming') }}</h3>
           <ul class="surface divide-border divide-y overflow-hidden">
             <li v-for="b in stats.upcoming" :key="b.id">
               <button
@@ -378,7 +379,7 @@ function exportCsv() {
         </section>
 
         <section>
-          <h3 class="text-fg-muted mb-2 text-[13px] font-semibold">كل السجل</h3>
+          <h3 class="text-fg-muted mb-2 text-[13px] font-semibold">{{ t('app.customers.history') }}</h3>
           <ul class="surface divide-border divide-y overflow-hidden">
             <li v-for="b in stats.all" :key="b.id">
               <button

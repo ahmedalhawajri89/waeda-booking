@@ -4,6 +4,7 @@ import { BellRing, Check, MapPin } from 'lucide-vue-next'
 import PhoneFrame from '@/components/marketing/hero/PhoneFrame.vue'
 import { iconFor } from '@/lib/icons'
 import { duration } from '@/lib/format'
+import { t } from '@/i18n'
 
 /**
  * The booking page being opened, beside the form that opens it — and then
@@ -23,7 +24,8 @@ const props = defineProps({
 })
 
 const TIMES = ['10:00', '11:00', '12:30']
-const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
+const price = (p) =>
+  Number(p) > 0 ? t('auth.register.price', { n: Number(p) }) : t('auth.register.free')
 
 /* ---------------------------------------------------- what just changed */
 const flash = reactive({ header: 0, services: 0, staff: 0 })
@@ -147,7 +149,9 @@ const chosen = () => props.preview.services[sel.value] ?? props.preview.services
 
 <template>
   <div ref="root" class="relative">
-    <p class="text-fg-subtle mb-3 text-center text-xs font-semibold">هكذا يرى عملاؤك صفحتك</p>
+    <p class="text-fg-subtle mb-3 text-center text-xs font-semibold">
+      {{ t('auth.preview.caption') }}
+    </p>
     <PhoneFrame class="mx-auto h-[34rem] w-[17rem]" time="9:41">
       <div class="relative flex h-full flex-col overflow-hidden">
         <div
@@ -174,7 +178,7 @@ const chosen = () => props.preview.services[sel.value] ?? props.preview.services
         </div>
 
         <div class="flex-1 space-y-3 overflow-hidden px-4 py-3">
-          <p class="text-fg text-[11px] font-bold">الخدمة</p>
+          <p class="text-fg text-[11px] font-bold">{{ t('auth.preview.service') }}</p>
           <TransitionGroup
             :key="`s${flash.services}`"
             tag="ul"
@@ -192,7 +196,7 @@ const chosen = () => props.preview.services[sel.value] ?? props.preview.services
               <component :is="iconFor(s.iconKey)" class="text-fg-subtle h-3.5 w-3.5 shrink-0" />
               <span class="min-w-0 flex-1">
                 <span class="text-fg block truncate text-[11px] font-semibold">{{
-                  s.name || 'خدمة جديدة'
+                  s.name || t('auth.preview.newService')
                 }}</span>
                 <span class="text-fg-subtle text-[9px]">{{ duration(s.durationMin) }}</span>
               </span>
@@ -204,12 +208,12 @@ const chosen = () => props.preview.services[sel.value] ?? props.preview.services
 
           <div :key="`t${flash.staff}`" class="space-y-1.5" :class="flash.staff && 'flash'">
             <p class="text-fg text-[11px] font-bold">
-              {{ isPlaces ? 'أي ملعب؟' : 'مع من؟' }}
+              {{ isPlaces ? t('auth.preview.whichCourt') : t('auth.preview.who') }}
             </p>
             <div class="flex flex-wrap gap-1">
               <span
                 class="bg-fg text-fg-inverse rounded-full px-2 py-0.5 text-[9px] font-semibold"
-                >{{ isPlaces ? 'أول ملعب متاح' : 'أي متاح' }}</span
+                >{{ isPlaces ? t('auth.preview.firstCourt') : t('auth.preview.anyone') }}</span
               >
               <span
                 v-for="(m, i) in preview.staff.slice(0, 3)"
@@ -221,20 +225,20 @@ const chosen = () => props.preview.services[sel.value] ?? props.preview.services
           </div>
 
           <div class="space-y-1.5">
-            <p class="text-fg text-[11px] font-bold">أقرب الأوقات · غداً</p>
+            <p class="text-fg text-[11px] font-bold">{{ t('auth.preview.soonest') }}</p>
             <div class="grid grid-cols-3 gap-1.5">
               <span
-                v-for="(t, i) in TIMES"
-                :key="t"
+                v-for="(slot, i) in TIMES"
+                :key="slot"
                 :ref="(el) => (timeEls[i] = el)"
                 class="rounded-md border py-1.5 text-center text-[10px] font-semibold transition-colors duration-300"
                 :class="
-                  time === t
+                  time === slot
                     ? 'border-primary bg-primary text-fg-on-primary'
                     : 'border-border text-fg'
                 "
                 data-numeric
-                >{{ t }}</span
+                >{{ slot }}</span
               >
             </div>
           </div>
@@ -245,7 +249,7 @@ const chosen = () => props.preview.services[sel.value] ?? props.preview.services
             ref="bookEl"
             class="bg-primary text-fg-on-primary block rounded-md py-2 text-center text-[11px] font-bold transition-transform duration-150"
             :class="cursor.tap && booked && 'press'"
-            >احجز موعدك</span
+            >{{ t('auth.preview.book') }}</span
           >
         </div>
 
@@ -261,9 +265,10 @@ const chosen = () => props.preview.services[sel.value] ?? props.preview.services
               >
                 <Check class="h-6 w-6" stroke-width="3" />
               </span>
-              <p class="text-fg text-sm font-bold">تم حجز موعدك</p>
+              <p class="text-fg text-sm font-bold">{{ t('auth.preview.booked') }}</p>
               <p class="text-fg-subtle mt-1 text-[10px]" data-numeric>
-                {{ chosen()?.name || 'خدمة' }} · غداً {{ TIMES[1] }}
+                {{ chosen()?.name || t('auth.preview.serviceFallback') }} ·
+                {{ t('auth.preview.tomorrow') }} {{ TIMES[1] }}
               </p>
             </div>
           </div>
@@ -287,10 +292,14 @@ const chosen = () => props.preview.services[sel.value] ?? props.preview.services
         class="border-border bg-surface elev-overlay absolute -end-4 bottom-28 z-10 w-56 rounded-[var(--radius-lg)] border p-3"
       >
         <p class="text-primary-fg mb-1 flex items-center gap-1.5 text-[11px] font-bold">
-          <BellRing class="h-3.5 w-3.5" /> حجز جديد
+          <BellRing class="h-3.5 w-3.5" /> {{ t('auth.preview.newBooking') }}
         </p>
-        <p class="text-fg truncate text-sm font-semibold">{{ chosen()?.name || 'خدمة' }}</p>
-        <p class="text-fg-subtle text-xs" data-numeric>غداً {{ TIMES[1] }} · وصل إلى تقويمك</p>
+        <p class="text-fg truncate text-sm font-semibold">
+          {{ chosen()?.name || t('auth.preview.serviceFallback') }}
+        </p>
+        <p class="text-fg-subtle text-xs" data-numeric>
+          {{ t('auth.preview.tomorrow') }} {{ TIMES[1] }} · {{ t('auth.preview.onCalendar') }}
+        </p>
       </div>
     </Transition>
 

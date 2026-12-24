@@ -2,13 +2,14 @@
 import { ArrowLeft } from 'lucide-vue-next'
 import HeroFlow from './hero/HeroFlow.vue'
 import { planByKey, TRIAL_DAYS, TRIAL_PLAN } from '@/data/plans'
+import { t } from '@/i18n'
 
 /** What starting costs, answered on the first screen and read from the plans. */
 const free = planByKey('free')
 const terms = [
-  free.staff === 1 ? 'مجاناً لموظف واحد' : `مجاناً حتى ${free.staff} موظفين`,
-  `تجربة ${planByKey(TRIAL_PLAN).name} ${TRIAL_DAYS} يوماً`,
-  'بلا بطاقة دفع',
+  t('home.hero.freeFor', { n: free.staff }),
+  t('home.hero.trial', { plan: planByKey(TRIAL_PLAN).name, days: TRIAL_DAYS }),
+  t('home.hero.noCard'),
 ].join(' · ')
 
 /**
@@ -25,18 +26,19 @@ const terms = [
     >
       <div class="mx-auto mb-10 max-w-3xl text-center lg:mb-12">
         <p class="rise text-fg-subtle mb-4 text-sm font-semibold" style="--i: 0">
-          نظام حجز المواعيد للمنشآت الخدمية
+          {{ t('home.hero.eyebrow') }}
         </p>
 
         <h1 class="hero-title text-fg mb-6">
-          <span class="rise block" style="--i: 1">عميلك يحجز من جواله،</span>
+          <span class="rise block" style="--i: 1">{{ t('home.hero.title1') }}</span>
           <span class="rise block" style="--i: 2"
-            >ويحضر <span class="text-primary-fg">في موعده.</span></span
+            >{{ t('home.hero.title2') }}
+            <span class="text-primary-fg">{{ t('home.hero.title2Accent') }}</span></span
           >
         </h1>
 
         <p class="rise type-lede mx-auto mb-8 max-w-2xl" style="--i: 3">
-          رابط حجز باسم منشأتك، وتقويم لفريقك، وتذكير واتساب يطلب التأكيد قبل الموعد.
+          {{ t('home.hero.lede') }}
         </p>
 
         <div
@@ -47,9 +49,9 @@ const terms = [
             to="/register"
             class="btn-brand group inline-flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] px-6 py-3.5 text-base font-bold sm:w-auto"
           >
-            ابدأ مجاناً
+            {{ t('home.start') }}
             <ArrowLeft
-              class="h-4 w-4 transition-transform group-hover:-translate-x-1 ltr:rotate-180"
+              class="h-4 w-4 transition-transform ltr:rotate-180 rtl:group-hover:-translate-x-1 ltr:group-hover:translate-x-1"
               aria-hidden="true"
             />
           </RouterLink>
@@ -57,7 +59,7 @@ const terms = [
             to="/book"
             class="border-border-strong bg-surface text-fg hover:bg-surface-hover inline-flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border px-6 py-3.5 text-base font-bold transition-colors sm:w-auto"
           >
-            جرّب صفحة الحجز
+            {{ t('home.hero.tryBooking') }}
           </RouterLink>
         </div>
         <p class="rise text-fg-subtle mt-4 text-center text-sm" style="--i: 4">{{ terms }}</p>

@@ -27,11 +27,13 @@ import { toast } from 'vue-sonner'
 import AppLogo from '@/components/ui/AppLogo.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import PagePreview from '@/components/auth/PagePreview.vue'
+import LangSwitch from '@/components/ui/LangSwitch.vue'
 import { useAuthStore } from '@/stores/auth'
 import { DURATIONS, HOURS_PRESETS, SECTORS, sectorByKey } from '@/data/businessTemplates'
 import { initialOf } from '@/data/business'
 import { SLUG_PATTERN, slugify } from '@/lib/slug'
 import { duration } from '@/lib/format'
+import { t, tm } from '@/i18n'
 
 /**
  * Opening a business, in three steps, with the booking page building itself
@@ -73,25 +75,25 @@ const strength = computed(() => {
   if (p.length >= 12 || /[^A-Za-z0-9]/.test(p)) score++
   return score
 })
-const STRENGTH = ['ضعيفة', 'مقبولة', 'جيدة', 'قوية']
+const STRENGTH = tm('auth.register.strength')
 
 // Empty and wrong are told apart: "write your email" and "write it like this"
 // are different things to fix.
 const accountErrors = computed(() => ({
   fullName: !account.fullName.trim()
-    ? 'اكتب اسمك'
+    ? t('auth.register.errors.nameEmpty')
     : account.fullName.trim().length < 2
-      ? 'الاسم قصير جداً'
+      ? t('auth.register.errors.nameShort')
       : undefined,
   email: !account.email.trim()
-    ? 'اكتب بريدك الإلكتروني'
+    ? t('auth.register.errors.emailEmpty')
     : !/^\S+@\S+\.\S+$/.test(account.email)
-      ? 'اكتب البريد بهذا الشكل: name@example.com'
+      ? t('auth.register.errors.emailShape')
       : undefined,
   password: !account.password
-    ? 'اختر كلمة مرور'
+    ? t('auth.register.errors.passwordEmpty')
     : account.password.length < 8
-      ? 'كلمة المرور 8 أحرف على الأقل'
+      ? t('auth.password8')
       : undefined,
 }))
 
@@ -134,12 +136,12 @@ function onSlugInput(e) {
 const sector = computed(() => sectorByKey(biz.sector))
 
 const bizErrors = computed(() => ({
-  name: biz.name.trim().length < 2 ? 'اكتب اسم المنشأة' : undefined,
+  name: biz.name.trim().length < 2 ? t('auth.register.errors.bizName') : undefined,
   slug:
     slugState.value === 'taken'
-      ? 'هذا الرابط مأخوذ، جرّب غيره'
+      ? t('auth.register.errors.slugTaken')
       : slugState.value === 'invalid' || !biz.slug
-        ? 'حروف إنجليزية صغيرة وأرقام وشرطة، من 3 أحرف'
+        ? t('auth.register.errors.slugRule')
         : undefined,
 }))
 
@@ -157,9 +159,12 @@ watch(
     services.value = sec.services.map((s) => ({ ...s, keep: true }))
     // A club books courts: start with two, and its late hours.
     if (sec.resourceKind === 'place') {
-      staff.value = [{ name: 'ملعب 1' }, { name: 'ملعب 2' }]
+      staff.value = [
+        { name: t('auth.register.court', { n: 1 }) },
+        { name: t('auth.register.court', { n: 2 }) },
+      ]
       hoursKey.value = sec.hoursKey ?? hoursKey.value
-    } else if (staff.value.every((m) => /^ملعب \d+$/.test(m.name))) {
+    } else if (staff.value.every((m) => /^(ملعب|Court) \d+$/.test(m.name))) {
       staff.value = []
     }
   },
@@ -176,7 +181,7 @@ watch(step, (s) => {
 function addService() {
   services.value.push({
     name: '',
-    category: services.value[0]?.category ?? 'الخدمات',
+    category: services.value[0]?.category ?? t('auth.register.servicesFallback'),
     durationMin: 30,
     price: 100,
     iconKey: 'Sparkles',
@@ -193,12 +198,12 @@ function addStaff() {
 
 const kept = computed(() => services.value.filter((s) => s.keep && s.name.trim().length >= 2))
 const pageErrors = computed(() => ({
-  services: kept.value.length === 0 ? 'أبقِ خدمة واحدة على الأقل' : undefined,
-  staff: staff.value.length === 0 ? 'أضف شخصاً واحداً على الأقل' : undefined,
+  services: kept.value.length === 0 ? t('auth.register.errors.services') : undefined,
+  staff: staff.value.length === 0 ? t('auth.register.errors.staff') : undefined,
 }))
 
 /* ------------------------------------------------------------- flow */
-const STEPS = ['حسابك', 'منشأتك', 'صفحتك']
+const STEPS = tm('auth.register.steps')
 const errorsOf = (s) => [accountErrors, bizErrors, pageErrors][s - 1].value
 const stepValid = (s) =>
   !Object.values(errorsOf(s)).some(Boolean) && (s !== 2 || slugState.value === 'available')
@@ -268,13 +273,13 @@ async function create() {
     const fields = Object.keys(e?.body?.errors ?? {})
     if (fields.some((f) => f.startsWith('email'))) {
       step.value = 1
-      toast.error('هذا البريد مسجّل بالفعل. سجّل دخولك أو استخدم بريداً آخر.')
+      toast.error(t('auth.register.emailTaken'))
     } else if (fields.some((f) => f.startsWith('business.slug'))) {
       step.value = 2
       slugState.value = 'taken'
-      toast.error('الرابط أُخذ للتو. اختر رابطاً آخر.')
+      toast.error(t('auth.register.slugJustTaken'))
     } else {
-      toast.error('تعذّر إنشاء المنشأة. حاول مرة أخرى.')
+      toast.error(t('auth.register.createFailed'))
     }
   } finally {
     submitting.value = false
@@ -285,14 +290,14 @@ async function create() {
 async function copyLink() {
   try {
     await navigator.clipboard.writeText(done.value.url)
-    toast.success('نُسخ الرابط')
+    toast.success(t('auth.register.linkCopied'))
   } catch {
-    toast.error('تعذّر النسخ')
+    toast.error(t('auth.register.copyFailed'))
   }
 }
 const shareUrl = computed(() =>
   done.value
-    ? `https://wa.me/?text=${encodeURIComponent(`احجز موعدك في ${biz.name} من هنا:\n${done.value.url}`)}`
+    ? `https://wa.me/?text=${encodeURIComponent(t('auth.register.shareMessage', { name: biz.name, url: done.value.url }))}`
     : '#',
 )
 // A full load, so the console starts from the new business rather than
@@ -301,8 +306,8 @@ const openConsole = () => window.location.assign('/app')
 
 /* ------------------------------------------------------------- preview */
 const preview = computed(() => ({
-  name: biz.name.trim() || 'اسم منشأتك',
-  initial: initialOf(biz.name.trim() || 'م'),
+  name: biz.name.trim() || t('auth.register.previewName'),
+  initial: initialOf(biz.name.trim() || t('auth.register.previewInitial')),
   category: sector.value.category,
   address: biz.address.trim(),
   services: kept.value.length ? kept.value : services.value.filter((s) => s.keep),
@@ -310,7 +315,8 @@ const preview = computed(() => ({
     ? staff.value
     : [{ name: account.fullName.trim() || sector.value.staffPlaceholder }],
 }))
-const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
+const price = (p) =>
+  Number(p) > 0 ? t('auth.register.price', { n: Number(p) }) : t('auth.register.free')
 </script>
 
 <template>
@@ -318,12 +324,17 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
     <header class="border-border bg-surface border-b">
       <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <AppLogo compact />
-        <p v-if="!done" class="text-fg-subtle text-sm">
-          لديك حساب؟
-          <RouterLink to="/login" class="text-fg font-semibold underline-offset-4 hover:underline"
-            >سجّل دخولك</RouterLink
-          >
-        </p>
+        <div class="flex items-center gap-2">
+          <LangSwitch />
+          <p v-if="!done" class="text-fg-subtle text-sm">
+            {{ t('auth.register.haveAccount') }}
+            <RouterLink
+              to="/login"
+              class="text-fg font-semibold underline-offset-4 hover:underline"
+              >{{ t('auth.register.signIn') }}</RouterLink
+            >
+          </p>
+        </div>
       </div>
     </header>
 
@@ -334,13 +345,15 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
       >
         <Check class="h-8 w-8" stroke-width="3" aria-hidden="true" />
       </span>
-      <h1 class="font-display text-fg mb-2 text-2xl font-bold">صفحة حجز {{ biz.name }} جاهزة</h1>
-      <p class="text-fg-muted mb-3">أرسل الرابط لعملائك، وكل حجز يصل إلى لوحة التحكم مباشرة.</p>
+      <h1 class="font-display text-fg mb-2 text-2xl font-bold">
+        {{ t('auth.register.doneTitle', { name: biz.name }) }}
+      </h1>
+      <p class="text-fg-muted mb-3">{{ t('auth.register.doneBody') }}</p>
       <p
         class="bg-primary-soft text-primary-fg mx-auto mb-8 inline-block rounded-full px-3 py-1 text-xs font-semibold"
         data-trial
       >
-        بدأت تجربة الباقة الاحترافية لمدة 14 يوماً، بلا بطاقة
+        {{ t('auth.register.trial') }}
       </p>
 
       <div
@@ -354,7 +367,7 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
           class="bg-surface-sunken text-fg hover:bg-surface-hover flex shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] px-3 py-2 text-sm font-semibold"
           @click="copyLink"
         >
-          <Copy class="h-4 w-4" aria-hidden="true" /> نسخ
+          <Copy class="h-4 w-4" aria-hidden="true" /> {{ t('auth.register.copy') }}
         </button>
       </div>
       <div class="mb-6 grid grid-cols-2 gap-2">
@@ -364,7 +377,7 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
           rel="noopener"
           class="border-border bg-surface text-fg hover:bg-surface-hover flex items-center justify-center gap-2 rounded-[var(--radius-md)] border py-3 text-sm font-bold"
         >
-          <ExternalLink class="h-4 w-4" aria-hidden="true" /> افتح صفحتك
+          <ExternalLink class="h-4 w-4" aria-hidden="true" /> {{ t('auth.register.openPage') }}
         </a>
         <a
           :href="shareUrl"
@@ -372,7 +385,8 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
           rel="noopener"
           class="border-border bg-surface text-fg hover:bg-surface-hover flex items-center justify-center gap-2 rounded-[var(--radius-md)] border py-3 text-sm font-bold"
         >
-          <MessageCircle class="h-4 w-4" aria-hidden="true" /> شارك على واتساب
+          <MessageCircle class="h-4 w-4" aria-hidden="true" />
+          {{ t('auth.register.shareWhatsapp') }}
         </a>
       </div>
       <button
@@ -380,7 +394,7 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
         class="btn-brand flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] py-3.5 text-base font-bold"
         @click="openConsole"
       >
-        ادخل لوحة التحكم
+        {{ t('auth.register.openConsole') }}
         <ArrowLeft class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
       </button>
     </main>
@@ -392,7 +406,7 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
     >
       <div class="min-w-0">
         <!-- stepper -->
-        <ol class="mb-8 flex items-center gap-3" aria-label="خطوات إنشاء المنشأة">
+        <ol class="mb-8 flex items-center gap-3" :aria-label="t('auth.register.stepsLabel')">
           <li v-for="(s, i) in STEPS" :key="s" class="flex flex-1 items-center gap-2.5">
             <span
               class="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold transition-colors"
@@ -420,13 +434,13 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
         <!-- 1 · account -->
         <section v-if="step === 1" aria-labelledby="s1">
           <h1 id="s1" class="font-display text-fg mb-2 text-2xl font-bold sm:text-3xl">
-            افتح منشأتك على وعدة
+            {{ t('auth.register.s1Title') }}
           </h1>
-          <p class="text-fg-muted mb-8">مجاناً، ولا يحتاج بطاقة ائتمان. ثلاث خطوات وصفحتك جاهزة.</p>
+          <p class="text-fg-muted mb-8">{{ t('auth.register.s1Sub') }}</p>
           <form class="max-w-md space-y-4" novalidate @submit.prevent="next">
             <BaseInput
               v-model="account.fullName"
-              label="اسمك"
+              :label="t('auth.register.yourName')"
               :icon="User"
               autocomplete="name"
               required
@@ -434,19 +448,19 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
             />
             <BaseInput
               v-model="account.email"
-              label="البريد الإلكتروني"
+              :label="t('auth.email')"
               type="email"
               autocomplete="email"
               :icon="Mail"
               ltr
               required
               :error="err('email')"
-              hint="تدخل به إلى لوحة التحكم."
+              :hint="t('auth.register.emailHint')"
             />
             <div class="relative">
               <BaseInput
                 v-model="account.password"
-                label="كلمة المرور"
+                :label="t('auth.password')"
                 :type="showPassword ? 'text' : 'password'"
                 autocomplete="new-password"
                 :icon="Lock"
@@ -457,7 +471,7 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
               <button
                 type="button"
                 class="text-fg-subtle hover:text-fg absolute end-3 top-[2.15rem] p-1"
-                :aria-label="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+                :aria-label="showPassword ? t('auth.hidePassword') : t('auth.showPassword')"
                 @click="showPassword = !showPassword"
               >
                 <EyeOff v-if="showPassword" class="h-4 w-4" />
@@ -485,7 +499,7 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
               type="submit"
               class="btn-brand flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] py-3 text-sm font-bold"
             >
-              التالي: منشأتك
+              {{ t('auth.register.next1') }}
               <ArrowLeft class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
             </button>
           </form>
@@ -494,24 +508,26 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
         <!-- 2 · business -->
         <section v-else-if="step === 2" aria-labelledby="s2">
           <h1 id="s2" class="font-display text-fg mb-2 text-2xl font-bold sm:text-3xl">
-            عرّفنا على منشأتك
+            {{ t('auth.register.s2Title') }}
           </h1>
-          <p class="text-fg-muted mb-8">يظهر هذا لعملائك أعلى صفحة الحجز.</p>
+          <p class="text-fg-muted mb-8">{{ t('auth.register.s2Sub') }}</p>
           <form class="space-y-6" novalidate @submit.prevent="next">
             <BaseInput
               v-model="biz.name"
               class="max-w-md"
-              label="اسم المنشأة"
+              :label="t('auth.register.bizName')"
               required
-              placeholder="مثلاً: صالون لمسة"
+              :placeholder="t('auth.register.bizNamePlaceholder')"
               :error="err('name')"
             />
 
             <div>
-              <p class="text-fg-muted mb-2 text-[13px] font-semibold">نوع النشاط</p>
+              <p class="text-fg-muted mb-2 text-[13px] font-semibold">
+                {{ t('auth.register.sector') }}
+              </p>
               <div
                 role="radiogroup"
-                aria-label="نوع النشاط"
+                :aria-label="t('auth.register.sector')"
                 class="grid grid-cols-2 gap-2 sm:grid-cols-3"
               >
                 <button
@@ -542,16 +558,16 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
             <BaseInput
               v-model="biz.address"
               class="max-w-md"
-              label="الحي والمدينة"
+              :label="t('auth.register.address')"
               :icon="MapPin"
-              placeholder="مثلاً: حي النرجس، الرياض"
-              hint="اختياري. يظهر لعملائك مع رابط الخريطة."
+              :placeholder="t('auth.register.addressPlaceholder')"
+              :hint="t('auth.register.addressHint')"
             />
 
             <div class="max-w-md">
-              <label for="slug" class="text-fg-muted mb-1.5 block text-[13px] font-semibold"
-                >رابط صفحة الحجز</label
-              >
+              <label for="slug" class="text-fg-muted mb-1.5 block text-[13px] font-semibold">{{
+                t('auth.register.slug')
+              }}</label>
               <div
                 class="bg-surface focus-within:border-fg focus-within:outline-ring flex items-center overflow-hidden rounded-[var(--radius-md)] border transition-colors focus-within:outline-2 focus-within:outline-offset-2"
                 :class="err('slug') ? 'border-danger-600' : 'border-border'"
@@ -589,10 +605,10 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
                 {{
                   err('slug') ??
                   (slugState === 'available'
-                    ? 'الرابط متاح.'
+                    ? t('auth.register.slugOk')
                     : slugState === 'taken'
-                      ? 'هذا الرابط مأخوذ، جرّب غيره.'
-                      : 'هذا ما ترسله لعملائك. تقدر تغيّره الآن.')
+                      ? t('auth.register.slugTaken')
+                      : t('auth.register.slugHint'))
                 }}
               </p>
             </div>
@@ -603,13 +619,14 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
                 class="border-border bg-surface text-fg hover:bg-surface-hover flex items-center gap-1.5 rounded-[var(--radius-md)] border px-4 py-3 text-sm font-semibold"
                 @click="back"
               >
-                <ArrowRight class="h-4 w-4 ltr:rotate-180" aria-hidden="true" /> السابق
+                <ArrowRight class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
+                {{ t('auth.register.prev') }}
               </button>
               <button
                 type="submit"
                 class="btn-brand flex flex-1 items-center justify-center gap-2 rounded-[var(--radius-md)] py-3 text-sm font-bold"
               >
-                التالي: صفحتك
+                {{ t('auth.register.next2') }}
                 <ArrowLeft class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
               </button>
             </div>
@@ -619,16 +636,15 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
         <!-- 3 · page -->
         <section v-else aria-labelledby="s3">
           <h1 id="s3" class="font-display text-fg mb-2 text-2xl font-bold sm:text-3xl">
-            جهّز صفحة الحجز
+            {{ t('auth.register.s3Title') }}
           </h1>
           <p class="text-fg-muted mb-8">
-            جهّزنا لك خدمات {{ sector.label }} المعتادة. عدّل ما تريد، وكل شيء يتغير لاحقاً من
-            الإعدادات.
+            {{ t('auth.register.s3Sub', { sector: sector.label }) }}
           </p>
 
           <!-- services -->
           <div class="mb-8">
-            <p class="text-fg mb-3 font-bold">الخدمات</p>
+            <p class="text-fg mb-3 font-bold">{{ t('auth.register.services') }}</p>
             <ul
               class="border-border bg-surface divide-border divide-y rounded-[var(--radius-lg)] border"
             >
@@ -642,18 +658,22 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
                   v-model="s.keep"
                   type="checkbox"
                   class="accent-fg h-4 w-4"
-                  :aria-label="`إظهار ${s.name || 'الخدمة'}`"
+                  :aria-label="
+                    t('auth.register.showService', {
+                      name: s.name || t('auth.register.serviceWord'),
+                    })
+                  "
                 />
                 <input
                   v-model="s.name"
                   class="text-fg border-border focus:border-fg min-w-0 rounded-[var(--radius-sm)] border bg-transparent px-2.5 py-2 text-sm font-semibold"
-                  placeholder="اسم الخدمة"
-                  aria-label="اسم الخدمة"
+                  :placeholder="t('auth.register.serviceName')"
+                  :aria-label="t('auth.register.serviceName')"
                 />
                 <select
                   v-model.number="s.durationMin"
                   class="border-border bg-surface text-fg col-start-2 rounded-[var(--radius-sm)] border px-2 py-2 text-sm sm:col-start-auto"
-                  aria-label="المدة"
+                  :aria-label="t('auth.register.duration')"
                 >
                   <option v-for="d in DURATIONS" :key="d" :value="d">{{ duration(d) }}</option>
                 </select>
@@ -665,10 +685,12 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
                     type="text"
                     inputmode="numeric"
                     class="text-fg w-full min-w-0 bg-transparent px-2.5 py-2 text-sm outline-none"
-                    aria-label="السعر بالريال"
+                    :aria-label="t('auth.register.priceLabel')"
                     dir="ltr"
                   />
-                  <span class="text-fg-subtle pe-2.5 text-xs">ر.س</span>
+                  <span class="text-fg-subtle pe-2.5 text-xs">{{
+                    t('auth.register.currency')
+                  }}</span>
                 </label>
               </li>
             </ul>
@@ -677,16 +699,16 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
               class="text-fg hover:text-primary-fg mt-2 flex items-center gap-1.5 text-sm font-semibold"
               @click="addService"
             >
-              <Plus class="h-4 w-4" aria-hidden="true" /> أضف خدمة
+              <Plus class="h-4 w-4" aria-hidden="true" /> {{ t('auth.register.addService') }}
             </button>
             <p v-if="err('services')" class="text-danger-700 mt-1 text-sm">{{ err('services') }}</p>
           </div>
 
           <!-- staff -->
           <div class="mb-8">
-            <p class="text-fg mb-1 font-bold">{{ sector.staffTitle ?? 'فريقك' }}</p>
+            <p class="text-fg mb-1 font-bold">{{ sector.staffTitle ?? t('auth.register.team') }}</p>
             <p class="text-fg-subtle mb-3 text-sm">
-              {{ sector.staffHint ?? 'كل شخص له جدول مستقل، وعميلك يقدر يختار مع من يحجز.' }}
+              {{ sector.staffHint ?? t('auth.register.teamHint') }}
             </p>
             <div class="mb-2 flex flex-wrap gap-2">
               <span
@@ -703,7 +725,7 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
                 <button
                   type="button"
                   class="text-fg-faint hover:text-fg"
-                  :aria-label="`إزالة ${m.name}`"
+                  :aria-label="t('auth.register.remove', { name: m.name })"
                   @click="staff.splice(i, 1)"
                 >
                   <X class="h-3.5 w-3.5" aria-hidden="true" />
@@ -714,14 +736,14 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
               <input
                 v-model="newStaff"
                 class="border-border bg-surface text-fg focus:border-fg min-w-0 flex-1 rounded-[var(--radius-md)] border px-3 py-2.5 text-sm"
-                :placeholder="`مثلاً: ${sector.staffPlaceholder}`"
-                :aria-label="`اسم ${sector.staffRole}`"
+                :placeholder="t('auth.register.example', { name: sector.staffPlaceholder })"
+                :aria-label="t('auth.register.staffName', { role: sector.staffRole })"
               />
               <button
                 type="submit"
                 class="border-border bg-surface text-fg hover:bg-surface-hover shrink-0 rounded-[var(--radius-md)] border px-4 text-sm font-semibold"
               >
-                إضافة
+                {{ t('auth.register.add') }}
               </button>
             </form>
             <p v-if="err('staff')" class="text-danger-700 mt-1 text-sm">{{ err('staff') }}</p>
@@ -729,8 +751,12 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
 
           <!-- hours -->
           <div class="mb-8">
-            <p class="text-fg mb-3 font-bold">ساعات العمل</p>
-            <div role="radiogroup" aria-label="ساعات العمل" class="grid gap-2 sm:grid-cols-3">
+            <p class="text-fg mb-3 font-bold">{{ t('auth.register.hours') }}</p>
+            <div
+              role="radiogroup"
+              :aria-label="t('auth.register.hours')"
+              class="grid gap-2 sm:grid-cols-3"
+            >
               <button
                 v-for="h in HOURS_PRESETS"
                 :key="h.key"
@@ -757,7 +783,8 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
               class="border-border bg-surface text-fg hover:bg-surface-hover flex items-center gap-1.5 rounded-[var(--radius-md)] border px-4 py-3 text-sm font-semibold"
               @click="back"
             >
-              <ArrowRight class="h-4 w-4 ltr:rotate-180" aria-hidden="true" /> السابق
+              <ArrowRight class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
+              {{ t('auth.register.prev') }}
             </button>
             <button
               type="button"
@@ -766,14 +793,14 @@ const price = (p) => (Number(p) > 0 ? `${Number(p)} ر.س` : 'مجاناً')
               @click="create"
             >
               <Loader2 v-if="submitting" class="h-4 w-4 animate-spin" aria-hidden="true" />
-              {{ submitting ? 'جاري الإنشاء…' : 'أنشئ صفحة الحجز' }}
+              {{ submitting ? t('auth.register.creating') : t('auth.register.create') }}
             </button>
           </div>
         </section>
       </div>
 
       <!-- the page, building itself -->
-      <aside class="hidden lg:block" aria-label="معاينة صفحة الحجز">
+      <aside class="hidden lg:block" :aria-label="t('auth.register.preview')">
         <div class="sticky top-8">
           <PagePreview :preview="preview" :is-places="isPlaces" :slug="biz.slug" />
         </div>

@@ -3,6 +3,7 @@ import { Copy } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { business } from '@/data/business'
 import { fullDate, money, time } from '@/lib/format'
+import { t } from '@/i18n'
 
 /**
  * The booking as a ticket: what, with whom, when, and the reference that finds
@@ -22,9 +23,9 @@ const props = defineProps({
 async function copy() {
   try {
     await navigator.clipboard.writeText(props.reference)
-    toast.success('نُسخ رقم الحجز')
+    toast.success(t('booking.ticket.copied'))
   } catch {
-    toast.error('تعذّر النسخ. انسخ الرقم يدوياً.')
+    toast.error(t('booking.ticket.copyFailed'))
   }
 }
 </script>
@@ -47,11 +48,11 @@ async function copy() {
     </div>
     <dl class="border-border grid grid-cols-2 border-t border-dashed">
       <div class="border-border border-e p-5">
-        <dt class="text-fg-subtle text-xs">اليوم</dt>
+        <dt class="text-fg-subtle text-xs">{{ t('booking.ticket.day') }}</dt>
         <dd class="text-fg mt-0.5 font-semibold">{{ fullDate(startAt) }}</dd>
       </div>
       <div class="p-5">
-        <dt class="text-fg-subtle text-xs">الوقت</dt>
+        <dt class="text-fg-subtle text-xs">{{ t('booking.ticket.time') }}</dt>
         <dd class="text-fg mt-0.5 font-semibold" data-numeric>{{ time(startAt) }}</dd>
       </div>
     </dl>
@@ -59,7 +60,7 @@ async function copy() {
       class="border-border bg-surface-sunken flex items-center justify-between border-t border-dashed px-5 py-4"
     >
       <div>
-        <p class="text-fg-subtle text-xs">رقم الحجز</p>
+        <p class="text-fg-subtle text-xs">{{ t('booking.ticket.reference') }}</p>
         <p class="text-fg text-lg font-bold" dir="ltr" data-numeric>{{ reference }}</p>
       </div>
       <button
@@ -67,7 +68,7 @@ async function copy() {
         class="border-border bg-surface text-fg hover:bg-surface-hover flex items-center gap-1.5 rounded-[var(--radius-md)] border px-3 py-2 text-sm font-semibold"
         @click="copy"
       >
-        <Copy class="h-4 w-4" aria-hidden="true" /> نسخ
+        <Copy class="h-4 w-4" aria-hidden="true" /> {{ t('booking.copy') }}
       </button>
     </div>
   </div>

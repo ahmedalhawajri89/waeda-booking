@@ -9,6 +9,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { prayerTimesOn } from '@/lib/prayer'
 import { windowFor } from '@/lib/hours'
 import { time } from '@/lib/format'
+import { t } from '@/i18n'
 
 /**
  * Pausing bookings for prayer.
@@ -50,11 +51,11 @@ const today = computed(() => {
 
 function save() {
   if (draft.value.enabled && !draft.value.prayers.length) {
-    toast.error('اختر صلاة واحدة على الأقل')
+    toast.error(t('settings.prayer.pickOne'))
     return
   }
   settings.savePrayer({ ...draft.value })
-  toast.success(draft.value.enabled ? 'تُحجب أوقات الصلاة من الحجز' : 'أُوقف حجب أوقات الصلاة')
+  toast.success(draft.value.enabled ? t('settings.prayer.savedOn') : t('settings.prayer.savedOff'))
 }
 </script>
 
@@ -63,10 +64,10 @@ function save() {
     <header class="border-border flex items-start justify-between gap-3 border-b px-4 py-3">
       <div>
         <h2 id="prayer-h" class="text-fg flex items-center gap-1.5 text-sm font-bold">
-          <Moon class="text-fg-subtle h-4 w-4" aria-hidden="true" /> أوقات الصلاة
+          <Moon class="text-fg-subtle h-4 w-4" aria-hidden="true" /> {{ t('settings.prayer.title') }}
         </h2>
         <p class="text-fg-subtle mt-0.5 text-xs">
-          لا تُعرض للحجز الأوقات التي تتوقف فيها للصلاة. تُحسب يومياً حسب مدينتك.
+          {{ t('settings.prayer.lede') }}
         </p>
       </div>
       <label class="flex shrink-0 cursor-pointer items-center gap-2 text-sm font-semibold">
@@ -75,16 +76,18 @@ function save() {
           type="checkbox"
           role="switch"
           class="accent-primary h-4 w-4"
-          aria-label="حجب أوقات الصلاة"
+          :aria-label="t('settings.prayer.toggle')"
         />
-        {{ draft.enabled ? 'مفعّل' : 'متوقف' }}
+        {{ draft.enabled ? t('settings.prayer.on') : t('settings.prayer.off') }}
       </label>
     </header>
 
     <div v-if="draft.enabled" class="space-y-5 px-4 py-4">
       <div class="grid gap-4 sm:grid-cols-3">
         <label class="block">
-          <span class="text-fg-muted mb-1.5 block text-[13px] font-semibold">المدينة</span>
+          <span class="text-fg-muted mb-1.5 block text-[13px] font-semibold">{{
+            t('settings.prayer.city')
+          }}</span>
           <select
             v-model="draft.city"
             class="border-border bg-surface text-fg focus:border-primary h-10 w-full rounded-[var(--radius-md)] border px-2 text-sm"
@@ -96,7 +99,7 @@ function save() {
         </label>
         <label class="block">
           <span class="text-fg-muted mb-1.5 block text-[13px] font-semibold"
-            >مدة التوقف (دقيقة)</span
+            >{{ t('settings.prayer.minutes') }}</span
           >
           <input
             v-model.number="draft.minutes"
@@ -109,7 +112,9 @@ function save() {
           />
         </label>
         <label class="block">
-          <span class="text-fg-muted mb-1.5 block text-[13px] font-semibold">الجمعة (دقيقة)</span>
+          <span class="text-fg-muted mb-1.5 block text-[13px] font-semibold">{{
+            t('settings.prayer.friday')
+          }}</span>
           <input
             v-model.number="draft.jumuahMinutes"
             type="number"
@@ -123,7 +128,9 @@ function save() {
       </div>
 
       <fieldset>
-        <legend class="text-fg-muted mb-2 text-[13px] font-semibold">الصلوات التي تتوقف لها</legend>
+        <legend class="text-fg-muted mb-2 text-[13px] font-semibold">
+          {{ t('settings.prayer.which') }}
+        </legend>
         <div class="flex flex-wrap gap-2">
           <button
             v-for="p in PRAYERS"
@@ -151,8 +158,8 @@ function save() {
         class="bg-surface-sunken rounded-[var(--radius-md)] px-3 py-2.5 text-xs"
         data-prayer-preview
       >
-        <p class="text-fg-muted mb-1 font-semibold">لا يُحجز اليوم في هذه الأوقات:</p>
-        <p v-if="!today.pauses.length" class="text-fg-subtle">لا شيء ضمن ساعات العمل اليوم.</p>
+        <p class="text-fg-muted mb-1 font-semibold">{{ t('settings.prayer.todayTitle') }}</p>
+        <p v-if="!today.pauses.length" class="text-fg-subtle">{{ t('settings.prayer.todayNone') }}</p>
         <ul v-else class="text-fg flex flex-wrap gap-x-4 gap-y-1">
           <li v-for="b in today.pauses" :key="b.label" data-numeric>
             {{ b.label }}: {{ time(b.start) }} – {{ time(b.end) }}
@@ -162,8 +169,10 @@ function save() {
     </div>
 
     <footer class="border-border flex items-center justify-end gap-2 border-t px-4 py-3">
-      <BaseButton variant="ghost" :disabled="!dirty" @click="reset">تراجع</BaseButton>
-      <BaseButton variant="primary" :disabled="!dirty" @click="save">حفظ أوقات الصلاة</BaseButton>
+      <BaseButton variant="ghost" :disabled="!dirty" @click="reset">{{ t('settings.undo') }}</BaseButton>
+      <BaseButton variant="primary" :disabled="!dirty" @click="save">{{
+        t('settings.prayer.save')
+      }}</BaseButton>
     </footer>
   </section>
 </template>

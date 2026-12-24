@@ -5,6 +5,7 @@ import { NUMBER_LOCALE } from '@/lib/format'
 import { planByKey, TRIAL_DAYS, TRIAL_PLAN } from '@/data/plans'
 import { useTween } from '@/composables/useTween'
 import { useOwnerNumbers } from '@/composables/useOwnerNumbers'
+import { t } from '@/i18n'
 
 /**
  * What no-shows cost, in the owner's own numbers — and shown, not only said.
@@ -40,17 +41,24 @@ function nudge(f, dir) {
 }
 
 const INPUTS = [
-  { model: perWeek, label: 'مواعيدك في الأسبوع', min: 5, max: 400, step: 5, unit: 'موعد' },
-  { model: price, label: 'متوسط قيمة الموعد', min: 20, max: 1500, step: 10, unit: 'ر.س' },
-  { model: noShowRate, label: 'نسبة من لا يحضر اليوم', min: 1, max: 40, step: 1, unit: '%' },
+  {
+    model: perWeek,
+    label: t('home.calc.perWeek'),
+    min: 5,
+    max: 400,
+    step: 5,
+    unit: t('home.calc.perWeekUnit'),
+  },
+  { model: price, label: t('home.calc.price'), min: 20, max: 1500, step: 10, unit: t('home.calc.sarUnit') },
+  { model: noShowRate, label: t('home.calc.noShow'), min: 1, max: 40, step: 1, unit: '%' },
   {
     model: recovered,
-    label: 'كم تتوقع أن يسترد التذكير وقائمة الانتظار؟',
+    label: t('home.calc.recovered'),
     min: 10,
     max: 80,
     step: 5,
     unit: '%',
-    note: 'هذا افتراضك أنت. ابدأ بتقدير متحفظ.',
+    note: t('home.calc.recoveredNote'),
     assumption: true,
   },
 ]
@@ -92,13 +100,18 @@ const backBar = computed(() => (seen.value ? (backPerMonth.value / barMax.value)
 const planBar = computed(() => (seen.value ? (planMonthly / barMax.value) * 100 : 0))
 const verdict = computed(() =>
   covers.value
-    ? `أي نحو ${times.value >= 10 ? fmt(times.value) : times.value.toFixed(1).replace(/\.0$/, '')} أضعاف سعر الباقة.`
-    : 'أقل من سعر الباقة. ابدأ بالمجانية، وارجع للحساب حين يكبر نشاطك.',
+    ? t('home.calc.covers', {
+        x: times.value >= 10 ? fmt(times.value) : times.value.toFixed(1).replace(/\.0$/, ''),
+      })
+    : t('home.calc.short'),
 )
 const cta = computed(() =>
   covers.value
-    ? { to: '/register', label: `جرّب ${planByKey(TRIAL_PLAN).name} ${TRIAL_DAYS} يوماً` }
-    : { to: '/register', label: 'ابدأ مجاناً' },
+    ? {
+        to: '/register',
+        label: t('home.calc.tryPlan', { plan: planByKey(TRIAL_PLAN).name, days: TRIAL_DAYS }),
+      }
+    : { to: '/register', label: t('home.start') },
 )
 </script>
 
@@ -106,9 +119,9 @@ const cta = computed(() =>
   <section id="calculator" ref="root" class="section bg-surface">
     <div class="section-inner">
       <header class="mb-12 max-w-2xl md:mb-16">
-        <h2 v-reveal class="type-h1 text-fg mb-4">كم يكلّفك الغياب؟</h2>
+        <h2 v-reveal class="type-h1 text-fg mb-4">{{ t('home.calc.title') }}</h2>
         <p v-reveal="60" class="type-lede">
-          ضع أرقام منشأتك. الحساب يجري هنا في الصفحة، ولا يُرسل أي شيء.
+          {{ t('home.calc.lede') }}
         </p>
       </header>
 
@@ -132,14 +145,14 @@ const cta = computed(() =>
                 <span
                   v-if="f.assumption"
                   class="bg-surface-sunken text-fg-muted ms-1 rounded-full px-2 py-0.5 align-middle text-[11px] font-bold"
-                  >افتراضك</span
+                  >{{ t('home.calc.assumption') }}</span
                 >
               </label>
               <div class="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   class="border-border text-fg-muted hover:text-fg grid h-10 w-10 place-items-center rounded-[var(--radius-md)] border disabled:opacity-40"
-                  :aria-label="`أقل: ${f.label}`"
+                  :aria-label="t('home.calc.less', { label: f.label })"
                   :disabled="f.model.value <= f.min"
                   @click="nudge(f, -1)"
                 >
@@ -152,7 +165,7 @@ const cta = computed(() =>
                 <button
                   type="button"
                   class="border-border text-fg-muted hover:text-fg grid h-10 w-10 place-items-center rounded-[var(--radius-md)] border disabled:opacity-40"
-                  :aria-label="`أكثر: ${f.label}`"
+                  :aria-label="t('home.calc.more', { label: f.label })"
                   :disabled="f.model.value >= f.max"
                   @click="nudge(f, 1)"
                 >
@@ -185,7 +198,7 @@ const cta = computed(() =>
         >
           <!-- the month, drawn -->
           <div aria-hidden="true">
-            <p class="text-fg-subtle mb-2.5 text-xs font-semibold">شهرك: كل مربع موعد ضاع</p>
+            <p class="text-fg-subtle mb-2.5 text-xs font-semibold">{{ t('home.calc.grid') }}</p>
             <TransitionGroup tag="div" name="tile" class="grid grid-cols-10 gap-1">
               <span
                 v-for="t in tiles"
@@ -199,51 +212,55 @@ const cta = computed(() =>
             </TransitionGroup>
             <div class="text-fg-subtle mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
               <span class="flex items-center gap-1.5">
-                <span class="bg-border h-2.5 w-2.5 rounded-[2px]" /> يضيع
+                <span class="bg-border h-2.5 w-2.5 rounded-[2px]" /> {{ t('home.calc.lost') }}
               </span>
               <span class="flex items-center gap-1.5">
-                <span class="bg-success-600 h-2.5 w-2.5 rounded-[2px]" /> يعود بالتذكير وقائمة
-                الانتظار
+                <span class="bg-success-600 h-2.5 w-2.5 rounded-[2px]" />
+                {{ t('home.calc.won') }}
               </span>
-              <span v-if="moreTiles" data-numeric>و{{ fmt(moreTiles) }} غيرها</span>
+              <span v-if="moreTiles" data-numeric>{{
+                t('home.calc.andMore', { n: fmt(moreTiles) })
+              }}</span>
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-4" aria-hidden="true">
             <div>
-              <p class="text-fg-subtle mb-1 text-xs">مواعيد تضيع كل شهر</p>
+              <p class="text-fg-subtle mb-1 text-xs">{{ t('home.calc.missed') }}</p>
               <p class="text-fg font-display text-2xl font-bold" data-numeric>
                 {{ fmt(missedShown) }}
-                <span class="text-fg-subtle text-sm font-medium">موعداً</span>
+                <span class="text-fg-subtle text-sm font-medium">{{ t('home.calc.missedUnit') }}</span>
               </p>
             </div>
             <div>
-              <p class="text-fg-subtle mb-1 text-xs">دخل يضيع كل شهر</p>
+              <p class="text-fg-subtle mb-1 text-xs">{{ t('home.calc.income') }}</p>
               <p class="text-fg font-display text-2xl font-bold" data-numeric>
-                {{ fmt(lostShown) }} <span class="text-fg-subtle text-sm font-medium">ر.س</span>
+                {{ fmt(lostShown) }}
+                <span class="text-fg-subtle text-sm font-medium">{{ t('home.calc.sarUnit') }}</span>
               </p>
             </div>
           </div>
 
           <div class="border-border border-t pt-5">
             <p class="text-fg-subtle mb-1 text-sm" aria-hidden="true">
-              ما يمكن استرداده بحسب افتراضك
+              {{ t('home.calc.back') }}
             </p>
             <p
               class="text-primary-fg font-display text-4xl font-bold"
               data-numeric
               aria-hidden="true"
             >
-              {{ fmt(backShown) }} <span class="text-base font-medium">ر.س شهرياً</span>
+              {{ fmt(backShown) }}
+              <span class="text-base font-medium">{{ t('home.calc.perMonthUnit') }}</span>
             </p>
             <p class="text-fg-muted mt-1 text-sm" data-numeric aria-hidden="true">
-              أي {{ fmt(backPerYear) }} ر.س في السنة.
+              {{ t('home.calc.perYear', { n: fmt(backPerYear) }) }}
             </p>
 
             <!-- set against what the plan costs -->
             <div class="mt-4 space-y-2" aria-hidden="true">
               <div class="flex items-center gap-3">
-                <span class="text-fg-subtle w-20 shrink-0 text-xs">ما تسترده</span>
+                <span class="text-fg-subtle w-20 shrink-0 text-xs">{{ t('home.calc.wonBack') }}</span>
                 <span class="bg-border h-2 flex-1 overflow-hidden rounded-full">
                   <span
                     class="bar bg-primary block h-full rounded-full"
@@ -261,14 +278,21 @@ const cta = computed(() =>
                 </span>
               </div>
               <p class="text-fg-muted text-sm" data-numeric>
-                {{ pro.name }} بـ{{ fmt(planMonthly) }} ر.س شهرياً. {{ verdict }}
+                {{ t('home.calc.planPrice', { plan: pro.name, price: fmt(planMonthly) }) }}
+                {{ verdict }}
               </p>
             </div>
 
             <!-- what a screen reader hears: the settled figures, once -->
             <p class="sr-only" aria-live="polite" aria-atomic="true">
-              يضيع كل شهر {{ fmt(missedPerMonth) }} موعداً و{{ fmt(lostPerMonth) }} ريالاً. يمكن
-              استرداد {{ fmt(backPerMonth) }} ريالاً شهرياً بحسب افتراضك. {{ verdict }}
+              {{
+                t('home.calc.sr', {
+                  missed: fmt(missedPerMonth),
+                  lost: fmt(lostPerMonth),
+                  back: fmt(backPerMonth),
+                })
+              }}
+              {{ verdict }}
             </p>
           </div>
 

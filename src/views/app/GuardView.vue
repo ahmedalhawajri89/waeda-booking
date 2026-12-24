@@ -29,6 +29,8 @@ import { money, relativeDay, relativeDayTime, time } from '@/lib/format'
 import { business } from '@/data/business'
 import { clone } from '@/lib/clone'
 import { toast } from 'vue-sonner'
+import { TIER } from '@/lib/guard'
+import { t, tm } from '@/i18n'
 
 /**
  * The appointment guard: which of this week's bookings are likely to be
@@ -52,17 +54,17 @@ const customers = useCustomersStore()
 const route = useRoute()
 const router = useRouter()
 const TABS = computed(() => [
-  { value: 'overview', label: 'نظرة عامة', icon: ShieldCheck, count: flagged.value.length },
+  { value: 'overview', label: t('guard.view.tabs.overview'), icon: ShieldCheck, count: flagged.value.length },
   {
     value: 'conversations',
-    label: 'المحادثات',
+    label: t('guard.view.tabs.conversations'),
     icon: MessagesSquare,
     count: guard.forStaff.length,
     urgent: true,
   },
   {
     value: 'refill',
-    label: 'إعادة الملء',
+    label: t('guard.view.tabs.refill'),
     icon: RefreshCcw,
     count: (guard.waitlist ?? []).filter((w) => w.status === 'waiting').length,
   },
@@ -70,11 +72,11 @@ const TABS = computed(() => [
 const tab = ref(
   ['overview', 'conversations', 'refill'].includes(route.query.tab) ? route.query.tab : 'overview',
 )
-watch(tab, (t) => router.replace({ query: { ...route.query, tab: t } }))
+watch(tab, (v) => router.replace({ query: { ...route.query, tab: v } }))
 watch(
   () => route.query.tab,
-  (t) => {
-    if (t && t !== tab.value && ['overview', 'conversations', 'refill'].includes(t)) tab.value = t
+  (v) => {
+    if (v && v !== tab.value && ['overview', 'conversations', 'refill'].includes(v)) tab.value = v
   },
 )
 
@@ -85,14 +87,9 @@ onMounted(() => {
   guard.loadWaitlist()
 })
 
-const ACTIVITY = [
-  { key: 'sent', label: 'رسائل أرسلها المساعد' },
-  { key: 'confirmed', label: 'أكّدوا حضورهم' },
-  { key: 'cancelled', label: 'ألغوا مبكراً فأُتيح الوقت' },
-  { key: 'rescheduled', label: 'أُجّلت بالمحادثة' },
-  { key: 'released', label: 'حُرّرت تلقائياً' },
-  { key: 'refilled', label: 'أُعيد ملؤها' },
-]
+const ACTIVITY = ['sent', 'confirmed', 'cancelled', 'rescheduled', 'released', 'refilled'].map(
+  (key) => ({ key, label: t(`guard.view.activity.${key}`) }),
+)
 
 const pct = (p) => `${Math.round(p * 100)}%`
 const model = computed(() => guard.model)
@@ -102,15 +99,15 @@ const maxStrength = computed(() => Math.max(0.01, ...model.value.drivers.map((d)
 /* ---------------------------------------------------------- follow-ups */
 const tierFilter = ref('all')
 const TIER_FILTERS = computed(() => [
-  { value: 'all', label: 'الكل', count: flagged.value.length },
+  { value: 'all', label: t('guard.view.all'), count: flagged.value.length },
   {
     value: 'high',
-    label: 'مرتفع',
+    label: TIER.high.short,
     count: flagged.value.filter((x) => x.risk.tier === 'high').length,
   },
   {
     value: 'medium',
-    label: 'متوسط',
+    label: TIER.medium.short,
     count: flagged.value.filter((x) => x.risk.tier === 'medium').length,
   },
 ])
@@ -132,19 +129,27 @@ const followUps = computed(() => {
 
 /** Where the guard's conversation with this customer stands, in one line. */
 function contactOf(booking) {
-  const t = guard.thread(booking.id)
-  const lastOut = [...t].reverse().find((m) => m.direction === 'out')
-  const lastIn = [...t].reverse().find((m) => m.direction === 'in')
+  const thread = guard.thread(booking.id)
+  const lastOut = [...thread].reverse().find((m) => m.direction === 'out')
+  const lastIn = [...thread].reverse().find((m) => m.direction === 'in')
   if (lastIn && (!lastOut || lastIn.at > lastOut.at))
-    return { icon: MessageCircle, label: `ردّ ${relativeDayTime(lastIn.at)}: «${lastIn.body}»` }
+    return {
+      icon: MessageCircle,
+      label: t('guard.view.replied', { when: relativeDayTime(lastIn.at), body: lastIn.body }),
+    }
   if (lastOut)
     return {
       icon: Send,
-      label: `أُرسل ${TEMPLATE_LABEL[lastOut.template] ?? 'رسالة'} ${relativeDayTime(lastOut.at)} · لم يرد بعد`,
+      label: t('guard.view.sent', {
+        label: TEMPLATE_LABEL[lastOut.template] ?? t('guard.message'),
+        when: relativeDayTime(lastOut.at),
+      }),
     }
   return {
     icon: Clock,
-    label: `لم يُراسَل بعد · الخطوة القادمة: ${headlineAction(booking && guard.riskOf(booking.id)?.tier, guard.policy)}`,
+    label: t('guard.view.notYet', {
+      step: headlineAction(booking && guard.riskOf(booking.id)?.tier, guard.policy),
+    }),
   }
 }
 
@@ -152,19 +157,24 @@ function whatsappOf(booking) {
   const c = store.hydrate(booking).customer
   const d = (c?.phone ?? '').replace(/[^0-9]/g, '')
   if (!d) return null
-  const msg = `مرحباً ${c.name}، نذكّرك بموعدك في ${business.name} ${relativeDayTime(booking.startAt)}. نرجو تأكيد حضورك بالرد على هذه الرسالة.`
+  const msg = t('guard.view.whatsapp', {
+    name: c.name,
+    business: business.name,
+    when: relativeDayTime(booking.startAt),
+  })
   return `https://wa.me/${d.startsWith('0') ? '966' + d.slice(1) : d}?text=${encodeURIComponent(msg)}`
 }
 
 function withUndo(booking, label, change) {
   const before = clone(booking)
   change()
-  toast.success(label, { action: { label: 'تراجع', onClick: () => store.restore(before) } })
+  toast.success(label, { action: { label: t('guard.undo'), onClick: () => store.restore(before) } })
 }
 const confirmBooking = (b) =>
-  withUndo(b, 'تم تأكيد الحضور', () => store.setStatus(b.id, 'confirmed'))
+  withUndo(b, t('guard.view.confirmedToast'), () => store.setStatus(b.id, 'confirmed'))
 const recordDeposit = (b) =>
-  withUndo(b, 'سُجّل العربون', () => store.setPayment(b.id, 'deposit_paid'))
+  withUndo(b, t('guard.view.depositToast'), () => store.setPayment(b.id, 'deposit_paid'))
+const HOW = tm('guard.view.how')
 
 /** The strongest reasons a booking is at risk — only the ones that raise it. */
 const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map((f) => f.label)
@@ -183,10 +193,10 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
           <span class="bg-success-600 relative inline-flex h-2.5 w-2.5 rounded-full" />
         </span>
         <p class="text-fg text-sm">
-          <strong class="font-semibold">المساعد يعمل</strong>
+          <strong class="font-semibold">{{ t('guard.view.running') }}</strong>
           <span class="text-fg-subtle">
-            · يراقب <span data-numeric>{{ guard.week.length }}</span> حجزاً خلال الأيام السبعة
-            القادمة، ويرسل التذكير وطلبات التأكيد وحده.</span
+            {{ ` ${t('guard.view.watchBefore')}` }} <span data-numeric>{{ guard.week.length }}</span>
+            {{ t('guard.view.watchAfter') }}</span
           >
         </p>
       </div>
@@ -194,7 +204,7 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
         to="/app/settings?tab=guard"
         class="border-border bg-surface text-fg hover:bg-surface-hover flex items-center gap-1.5 rounded-[var(--radius-md)] border px-3 py-2 text-sm font-semibold"
       >
-        <SlidersHorizontal class="h-4 w-4" aria-hidden="true" /> سياسة الحماية
+        <SlidersHorizontal class="h-4 w-4" aria-hidden="true" /> {{ t('guard.view.policy') }}
       </RouterLink>
     </header>
 
@@ -206,30 +216,30 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
       <nav
         class="border-border flex gap-1 overflow-x-auto overflow-y-hidden border-b"
         role="tablist"
-        aria-label="أقسام المساعد"
+        :aria-label="t('guard.view.tabsLabel')"
       >
         <button
-          v-for="t in TABS"
-          :key="t.value"
+          v-for="item in TABS"
+          :key="item.value"
           type="button"
           role="tab"
-          :aria-selected="tab === t.value"
+          :aria-selected="tab === item.value"
           class="-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors"
           :class="
-            tab === t.value
+            tab === item.value
               ? 'border-fg text-fg'
               : 'text-fg-subtle hover:text-fg border-transparent'
           "
-          @click="tab = t.value"
+          @click="tab = item.value"
         >
-          <component :is="t.icon" class="h-4 w-4" aria-hidden="true" />
-          {{ t.label }}
+          <component :is="item.icon" class="h-4 w-4" aria-hidden="true" />
+          {{ item.label }}
           <span
-            v-if="t.count"
+            v-if="item.count"
             class="rounded-full px-1.5 text-[11px] leading-5 font-bold"
-            :class="t.urgent ? 'bg-primary text-fg-on-primary' : 'bg-surface-sunken text-fg-muted'"
+            :class="item.urgent ? 'bg-primary text-fg-on-primary' : 'bg-surface-sunken text-fg-muted'"
             data-numeric
-            >{{ t.count }}</span
+            >{{ item.count }}</span
           >
         </button>
       </nav>
@@ -239,29 +249,34 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
         <!-- three numbers, in the order an owner asks them -->
         <section
           class="border-border bg-surface grid overflow-hidden rounded-[var(--radius-lg)] border sm:grid-cols-3"
-          aria-label="ملخص المساعد"
+          :aria-label="t('guard.view.summaryLabel')"
         >
           <div class="border-border p-5 sm:border-e">
-            <p class="text-fg-subtle text-[13px]">حماه المساعد حتى الآن</p>
+            <p class="text-fg-subtle text-[13px]">{{ t('guard.view.protected') }}</p>
             <p class="font-display text-primary-fg mt-1 text-3xl font-bold" data-numeric>
               {{ money(guard.protectedRevenue.total) }}
             </p>
             <p class="text-fg-subtle mt-1 text-xs" data-numeric>
-              أُجّل بدل أن يضيع {{ money(guard.protectedRevenue.kept) }} · أُعيد ملؤه
-              {{ money(guard.protectedRevenue.refilled) }}
+              {{
+                t('guard.view.protectedSplit', {
+                  kept: money(guard.protectedRevenue.kept),
+                  refilled: money(guard.protectedRevenue.refilled),
+                })
+              }}
             </p>
           </div>
           <div class="border-border border-t p-5 sm:border-e sm:border-t-0">
-            <p class="text-fg-subtle text-[13px]">معرّض للغياب هذا الأسبوع</p>
+            <p class="text-fg-subtle text-[13px]">{{ t('guard.view.exposure') }}</p>
             <p class="font-display text-fg mt-1 text-3xl font-bold" data-numeric>
               {{ money(guard.exposureMinor) }}
             </p>
             <p class="text-fg-subtle mt-1 text-xs">
-              <span data-numeric>{{ flagged.length }}</span> حجوزات تحتاج متابعة
+              <span data-numeric>{{ flagged.length }}</span>
+              {{ t('guard.view.needFollow', { n: flagged.length }) }}
             </p>
           </div>
           <div class="border-border border-t p-5 sm:border-t-0">
-            <p class="text-fg-subtle text-[13px]">نسبة الغياب لديك</p>
+            <p class="text-fg-subtle text-[13px]">{{ t('guard.view.rate') }}</p>
             <p
               class="font-display mt-1 text-3xl font-bold"
               :class="model.overall > 0.15 ? 'text-danger-700' : 'text-fg'"
@@ -270,7 +285,8 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
               {{ pct(model.overall) }}
             </p>
             <p class="text-fg-subtle mt-1 text-xs">
-              تعلّمها من <span data-numeric>{{ model.settled }}</span> حجزاً سابقاً في منشأتك
+              {{ t('guard.view.learnedBefore') }} <span data-numeric>{{ model.settled }}</span>
+              {{ t('guard.view.learnedAfter') }}
             </p>
           </div>
         </section>
@@ -282,12 +298,14 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
               class="border-border flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3"
             >
               <div>
-                <h2 id="flagged-heading" class="text-fg text-sm font-bold">يحتاج متابعتك</h2>
+                <h2 id="flagged-heading" class="text-fg text-sm font-bold">
+                  {{ t('guard.view.flaggedTitle') }}
+                </h2>
                 <p class="text-fg-subtle text-xs">
-                  حجوزات احتمال غيابها أعلى من المعتاد، خلال الأيام السبعة القادمة.
+                  {{ t('guard.view.flaggedLede') }}
                 </p>
               </div>
-              <div class="flex gap-1" role="group" aria-label="تصفية حسب الخطر">
+              <div class="flex gap-1" role="group" :aria-label="t('guard.view.filterLabel')">
                 <button
                   v-for="f in TIER_FILTERS"
                   :key="f.value"
@@ -311,8 +329,8 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
               v-if="followUps.length === 0"
               variant="no-results"
               :icon="ShieldCheck"
-              title="لا أحد يحتاج متابعة"
-              description="كل الحجوزات القادمة منخفضة الخطر، والتذكيرات العادية تصل وحدها."
+              :title="t('guard.view.emptyTitle')"
+              :description="t('guard.view.emptyBody')"
             />
 
             <div v-for="day in followUps" v-else :key="day.key">
@@ -341,7 +359,7 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
                         />
                       </span>
                       <p class="text-fg-subtle mt-1 text-xs">
-                        {{ risk.tier === 'high' ? 'مرتفع' : 'متوسط' }}
+                        {{ risk.tier === 'high' ? TIER.high.short : TIER.medium.short }}
                       </p>
                     </div>
 
@@ -384,7 +402,7 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
                         class="border-border bg-surface text-fg hover:border-fg flex items-center gap-1 rounded-[var(--radius-sm)] border px-2.5 py-1.5 text-xs font-semibold"
                         @click="confirmBooking(booking)"
                       >
-                        <Check class="h-3.5 w-3.5" aria-hidden="true" /> أكّد الحضور
+                        <Check class="h-3.5 w-3.5" aria-hidden="true" /> {{ t('guard.view.confirm') }}
                       </button>
                       <button
                         v-if="risk.tier === 'high' && booking.paymentStatus === 'unpaid'"
@@ -392,7 +410,7 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
                         class="border-border bg-surface text-fg hover:border-fg flex items-center gap-1 rounded-[var(--radius-sm)] border px-2.5 py-1.5 text-xs font-semibold"
                         @click="recordDeposit(booking)"
                       >
-                        <Wallet class="h-3.5 w-3.5" aria-hidden="true" /> سجّل عربوناً
+                        <Wallet class="h-3.5 w-3.5" aria-hidden="true" /> {{ t('guard.view.deposit') }}
                       </button>
                       <a
                         v-if="whatsappOf(booking)"
@@ -400,8 +418,8 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
                         target="_blank"
                         rel="noopener"
                         class="border-border bg-surface text-fg-muted hover:text-fg grid h-8 w-8 place-items-center rounded-[var(--radius-sm)] border"
-                        aria-label="أرسل تذكيراً على واتساب"
-                        title="أرسل تذكيراً على واتساب"
+                        :aria-label="t('guard.view.whatsappAria')"
+                        :title="t('guard.view.whatsappAria')"
                       >
                         <MessageCircle class="h-4 w-4" aria-hidden="true" />
                       </a>
@@ -409,8 +427,8 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
                         v-if="store.hydrate(booking).customer"
                         :href="`tel:${store.hydrate(booking).customer.phone}`"
                         class="border-border bg-surface text-fg-muted hover:text-fg grid h-8 w-8 place-items-center rounded-[var(--radius-sm)] border"
-                        aria-label="اتصال"
-                        title="اتصال"
+                        :aria-label="t('guard.call')"
+                        :title="t('guard.call')"
                       >
                         <Phone class="h-4 w-4" aria-hidden="true" />
                       </a>
@@ -424,9 +442,11 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
           <!-- why customers miss, here -->
           <aside class="space-y-5">
             <section class="surface p-4" aria-labelledby="drivers-heading">
-              <h2 id="drivers-heading" class="text-fg text-sm font-bold">لماذا يغيب عملاؤك؟</h2>
+              <h2 id="drivers-heading" class="text-fg text-sm font-bold">
+                {{ t('guard.view.driversTitle') }}
+              </h2>
               <p class="text-fg-subtle mb-4 text-xs">
-                ما يرفع الغياب في منشأتك أنت، مرتّباً من الأقوى.
+                {{ t('guard.view.driversLede') }}
               </p>
               <ol class="space-y-3.5">
                 <li v-for="(d, i) in model.drivers.slice(0, 5)" :key="d.key" class="flex gap-3">
@@ -437,7 +457,9 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
                   >
                   <div class="min-w-0 flex-1">
                     <p class="text-fg text-[13px] font-semibold">{{ d.name }}</p>
-                    <p class="text-fg-subtle truncate text-[11px]">الأسوأ: {{ d.worst || '—' }}</p>
+                    <p class="text-fg-subtle truncate text-[11px]">
+                      {{ t('guard.view.worst', { v: d.worst || '—' }) }}
+                    </p>
                     <span class="bg-surface-sunken mt-1.5 block h-1 overflow-hidden rounded-full">
                       <span
                         class="bg-fg block h-full rounded-full"
@@ -454,7 +476,8 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
                 class="text-fg flex cursor-pointer list-none items-center justify-between text-sm font-bold"
               >
                 <span class="flex items-center gap-2">
-                  <Info class="text-fg-subtle h-4 w-4" aria-hidden="true" /> كيف يحسب المساعد الخطر؟
+                  <Info class="text-fg-subtle h-4 w-4" aria-hidden="true" />
+                  {{ t('guard.view.howTitle') }}
                 </span>
                 <ChevronDown
                   class="text-fg-faint h-4 w-4 transition-transform group-open:rotate-180"
@@ -464,11 +487,7 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
               <ol
                 class="text-fg-muted mt-3 list-inside list-decimal space-y-2 text-xs leading-relaxed"
               >
-                <li>
-                  يقيس من حجوزاتك السابقة أثر كل عامل على الغياب: المهلة، والقناة، والدفع، والوقت.
-                </li>
-                <li>يبدأ من سجل العميل نفسه، ويضيف أثر ظروف الحجز، فيخرج احتمالاً مع أسبابه.</li>
-                <li>تطبّق سياسة الحماية الإجراء المناسب: تذكير، أو طلب تأكيد، أو عربون.</li>
+                <li v-for="line in HOW" :key="line">{{ line }}</li>
               </ol>
             </details>
           </aside>
@@ -480,7 +499,7 @@ const reasons = (risk) => notableFactors(risk, { raising: true, limit: 2 }).map(
         <!-- what the guard has handled on its own, in one quiet line -->
         <dl
           class="text-fg-subtle flex flex-wrap items-center gap-x-5 gap-y-1 text-xs"
-          aria-label="نشاط المساعد"
+          :aria-label="t('guard.view.activityLabel')"
         >
           <div v-for="k in ACTIVITY" :key="k.key" class="flex items-baseline gap-1.5">
             <dd class="text-fg text-sm font-bold" data-numeric>{{ guard.activity[k.key] }}</dd>

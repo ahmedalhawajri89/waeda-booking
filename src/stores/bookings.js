@@ -11,6 +11,7 @@ import { priceFor } from '@/lib/pricing'
 import { clone } from '@/lib/clone'
 import { dayLabel, time } from '@/lib/format'
 import { useCustomersStore } from './customers'
+import { t, tm } from '@/i18n'
 
 const HOUR = 60 * 60 * 1000
 
@@ -30,7 +31,7 @@ export const useBookingsStore = defineStore('bookings', () => {
       items.value = await repository.loadBookings()
       loaded.value = true
     } catch {
-      error.value = 'تعذّر تحميل الحجوزات. تحقّق من الاتصال ثم أعد المحاولة.'
+      error.value = t('ops.store.loadFailed')
     } finally {
       isLoading.value = false
     }
@@ -54,8 +55,8 @@ export const useBookingsStore = defineStore('bookings', () => {
         Object.assign(b, before)
         toast.error(
           isConflict(e)
-            ? 'هذا الوقت لم يعد متاحاً — أُعيد الحجز كما كان'
-            : 'تعذّر حفظ التغيير. أُعيد كما كان.',
+            ? t('ops.store.slotGone')
+            : t('ops.store.saveFailed'),
         )
       })
   }
@@ -225,10 +226,10 @@ export const useBookingsStore = defineStore('bookings', () => {
       notes: input.notes,
       createdAt: now,
       updatedAt: now,
-      history: [{ at: now, type: 'created', summary: 'أُنشئ الحجز' }],
+      history: [{ at: now, type: 'created', summary: t('ops.store.history.created') }],
     }
     if (booking.status === 'confirmed') {
-      booking.history.push({ at: now, type: 'confirmed', summary: 'تم تأكيد الحجز' })
+      booking.history.push({ at: now, type: 'confirmed', summary: t('ops.store.history.confirmed') })
     }
 
     if (hasConflict(booking, items.value)) throw new ConflictError()
@@ -266,13 +267,7 @@ export const useBookingsStore = defineStore('bookings', () => {
   function setStatus(id, status) {
     const b = byId(id)
     if (!b) return
-    const summaries = {
-      pending: 'أُعيد الحجز إلى الانتظار',
-      confirmed: 'تم تأكيد الحجز',
-      completed: 'اكتملت الخدمة',
-      cancelled: 'أُلغي الحجز',
-      no_show: 'لم يحضر العميل',
-    }
+    const summaries = tm('ops.store.history.status')
     const eventType =
       status === 'confirmed'
         ? 'confirmed'
@@ -293,12 +288,7 @@ export const useBookingsStore = defineStore('bookings', () => {
   function setPayment(id, paymentStatus) {
     const b = byId(id)
     if (!b) return
-    const summaries = {
-      unpaid: 'أُلغي تسجيل الدفع',
-      deposit_paid: 'سُجّل عربون',
-      paid: 'سُجّل الدفع كاملاً',
-      refunded: 'تمت إعادة المبلغ',
-    }
+    const summaries = tm('ops.store.history.payment')
     const before = clone(b)
     b.paymentStatus = paymentStatus
     appendEvent(b, 'payment_recorded', summaries[paymentStatus])
@@ -349,7 +339,12 @@ export const useBookingsStore = defineStore('bookings', () => {
     appendEvent(
       b,
       'rescheduled',
-      `أُعيدت جدولة الحجز من ${dayLabel(before.startAt)} ${time(before.startAt)}${changedPerson ? ` مع ${who(before.resourceId)}` : ''} إلى ${dayLabel(b.startAt)} ${time(b.startAt)}${changedPerson ? ` مع ${who(b.resourceId)}` : ''}`,
+      t('ops.store.history.rescheduled', {
+        from: `${dayLabel(before.startAt)} ${time(before.startAt)}`,
+        fromWho: changedPerson ? t('ops.store.history.withPerson', { name: who(before.resourceId) }) : '',
+        to: `${dayLabel(b.startAt)} ${time(b.startAt)}`,
+        toWho: changedPerson ? t('ops.store.history.withPerson', { name: who(b.resourceId) }) : '',
+      }),
       { byGuest },
     )
     persist(b, before)
@@ -366,7 +361,7 @@ export const useBookingsStore = defineStore('bookings', () => {
     if (!b) return
     const before = clone(b)
     b.notes = note
-    appendEvent(b, 'note_added', 'أُضيفت ملاحظة')
+    appendEvent(b, 'note_added', t('ops.store.history.noteAdded'))
     persist(b, before)
   }
 

@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { t, tm } from '@/i18n'
 
 /**
  * Weekday × hour demand grid.
@@ -16,7 +17,7 @@ const props = defineProps({
 })
 
 // Sunday first: the working week starts on Sunday in the region this is for.
-const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+const DAYS = tm('ops.heatmap.days')
 
 const max = computed(() => Math.max(1, ...props.cells.map((c) => c.count)))
 const hours = computed(() =>
@@ -37,7 +38,7 @@ function shade(count) {
 function hourLabel(hour) {
   // Past midnight on a late day: hour 25 is 1 a.m.
   const h = hour % 24
-  const suffix = h < 12 ? 'ص' : 'م'
+  const suffix = h < 12 ? t('ops.heatmap.am') : t('ops.heatmap.pm')
   const h12 = h % 12 === 0 ? 12 : h % 12
   return `${h12}${suffix}`
 }
@@ -47,11 +48,11 @@ function hourLabel(hour) {
   <div class="relative overflow-x-auto">
     <table class="w-full min-w-[34rem] border-separate" style="border-spacing: 2px">
       <caption class="sr-only">
-        عدد الحجوزات حسب اليوم والساعة
+        {{ t('ops.heatmap.caption') }}
       </caption>
       <thead>
         <tr>
-          <th scope="col"><span class="sr-only">اليوم</span></th>
+          <th scope="col"><span class="sr-only">{{ t('ops.heatmap.day') }}</span></th>
           <th
             v-for="h in hours"
             :key="h"
@@ -79,7 +80,7 @@ function hourLabel(hour) {
             :class="at(wd, h) / max > 0.55 ? 'text-white' : 'text-fg-subtle'"
           >
             <span v-if="at(wd, h) > 0" data-numeric>{{ at(wd, h) }}</span>
-            <span class="sr-only">{{ day }} {{ hourLabel(h) }}: {{ at(wd, h) }} حجز</span>
+            <span class="sr-only">{{ t('ops.heatmap.cell', { day, hour: hourLabel(h), n: at(wd, h) }) }}</span>
           </td>
         </tr>
       </tbody>

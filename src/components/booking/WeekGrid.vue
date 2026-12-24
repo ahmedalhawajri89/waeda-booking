@@ -7,6 +7,10 @@ import { sameBusinessDay, windowFor } from '@/lib/hours'
 import { assignLanes } from '@/lib/lanes'
 import { time } from '@/lib/format'
 import { BOOKING_STATUS, TONE_BLOCK } from '@/lib/status'
+import { isAr, t, tm } from '@/i18n'
+
+// English times ("10:00 AM") are wider than Arabic ones ("10:00 ص").
+const COLUMNS = `${isAr ? 3.5 : 4.25}rem repeat(7, minmax(0, 1fr))`
 
 /**
  * Seven days side by side, sharing one hour rail.
@@ -88,18 +92,18 @@ function isClosed(day) {
 
 const TONE = TONE_BLOCK
 
-const DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+const DAY_NAMES = tm('ops.week.days')
 </script>
 
 <template>
   <p v-if="!bounds" class="text-fg-subtle px-4 py-10 text-center text-sm">
-    لا ساعات عمل في هذا الأسبوع.
+    {{ t('ops.week.noHours') }}
   </p>
 
   <div v-else class="relative overflow-x-auto">
     <div class="min-w-[46rem]">
       <!-- day headers -->
-      <div class="grid" style="grid-template-columns: 3.5rem repeat(7, minmax(0, 1fr))">
+      <div class="grid" :style="{ gridTemplateColumns: COLUMNS }">
         <span />
         <button
           v-for="d in days"
@@ -126,15 +130,14 @@ const DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأر
 
       <div
         class="relative mt-2 grid"
-        style="grid-template-columns: 3.5rem repeat(7, minmax(0, 1fr))"
-        :style="{ height: `${bounds.totalMin * PX_PER_MIN + 12}px` }"
+        :style="{ gridTemplateColumns: COLUMNS, height: `${bounds.totalMin * PX_PER_MIN + 12}px` }"
       >
         <!-- shared hour rail -->
         <div class="relative">
           <span
             v-for="t in ticks"
             :key="t.label"
-            class="text-fg-subtle absolute text-[11px]"
+            class="text-fg-subtle absolute text-[11px] whitespace-nowrap"
             :style="{ top: `${t.top - 6}px`, insetInlineStart: 0 }"
             data-numeric
           >

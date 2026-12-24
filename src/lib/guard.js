@@ -1,3 +1,5 @@
+import { t, tm } from '@/i18n'
+
 /**
  * The appointment guard's policy: what to do about a booking at each level of
  * risk. Kept apart from the model in risk.js — the model says how likely a
@@ -28,9 +30,9 @@ export const DEFAULT_POLICY = Object.freeze({
 })
 
 export const TIER = {
-  low: { label: 'خطر منخفض', short: 'منخفض', tone: 'neutral' },
-  medium: { label: 'خطر متوسط', short: 'متوسط', tone: 'warning' },
-  high: { label: 'خطر مرتفع', short: 'مرتفع', tone: 'danger' },
+  low: { ...tm('guard.tier.low'), tone: 'neutral' },
+  medium: { ...tm('guard.tier.medium'), tone: 'warning' },
+  high: { ...tm('guard.tier.high'), tone: 'danger' },
 }
 
 /**
@@ -40,16 +42,14 @@ export const TIER = {
  * @returns {string[]}
  */
 export function planFor(tier, policy) {
-  const steps = [`تذكير قبل الموعد بـ ${policy.remindHoursBefore} ساعة`]
+  const steps = [t('guard.plan.remind', { n: policy.remindHoursBefore })]
   if (tier === 'low') return steps
-  steps.push(`طلب تأكيد الحضور قبل الموعد بـ ${policy.confirmHoursBefore} ساعات`)
-  if (tier === 'high' && policy.depositForHigh) steps.push('طلب عربون لتثبيت الموعد')
+  steps.push(t('guard.plan.confirm', { n: policy.confirmHoursBefore }))
+  if (tier === 'high' && policy.depositForHigh) steps.push(t('guard.plan.deposit'))
   if (policy.autoRelease) {
-    steps.push(
-      `إن لم يؤكد: يُحرَّر الموعد قبله بـ ${policy.releaseHoursBefore} ساعة ويُعرض على قائمة الانتظار`,
-    )
+    steps.push(t('guard.plan.release', { n: policy.releaseHoursBefore }))
   } else if (tier === 'high') {
-    steps.push('إن لم يؤكد: اتصال من الاستقبال')
+    steps.push(t('guard.plan.call'))
   }
   return steps
 }
@@ -79,7 +79,7 @@ export function withDefaults(stored) {
  * @param {GuardPolicy} policy
  */
 export function headlineAction(tier, policy) {
-  if (tier === 'high' && policy.depositForHigh) return 'طلب عربون لتثبيت الموعد'
-  if (tier === 'low') return `تذكير قبل الموعد بـ ${policy.remindHoursBefore} ساعة`
-  return `طلب تأكيد الحضور قبل الموعد بـ ${policy.confirmHoursBefore} ساعات`
+  if (tier === 'high' && policy.depositForHigh) return t('guard.plan.deposit')
+  if (tier === 'low') return t('guard.plan.remind', { n: policy.remindHoursBefore })
+  return t('guard.plan.confirm', { n: policy.confirmHoursBefore })
 }

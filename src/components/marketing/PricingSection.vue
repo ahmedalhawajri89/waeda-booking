@@ -2,10 +2,18 @@
 import { computed, ref } from 'vue'
 import { Check, Minus, Plus, Sparkles } from 'lucide-vue-next'
 import SectionHeading from './SectionHeading.vue'
-import { MESSAGE_PACK, PLANS as PLAN_DATA, TRIAL_DAYS, YEARLY_MONTHS } from '@/data/plans'
+import {
+  MESSAGE_PACK,
+  PLANS as PLAN_DATA,
+  planByKey,
+  TRIAL_DAYS,
+  TRIAL_PLAN,
+  YEARLY_MONTHS,
+} from '@/data/plans'
 import { NUMBER_LOCALE } from '@/lib/format'
 import { useOwnerNumbers } from '@/composables/useOwnerNumbers'
 import { useTween } from '@/composables/useTween'
+import { t } from '@/i18n'
 
 const count = new Intl.NumberFormat(NUMBER_LOCALE)
 
@@ -34,7 +42,7 @@ const PLANS = PLAN_DATA.map((p) => ({
   tagline: p.tagline,
   staff: p.staff,
   messages: p.messages,
-  cta: p.priceMinor ? `جرّبها ${TRIAL_DAYS} يوماً` : 'ابدأ مجاناً',
+  cta: p.priceMinor ? t('home.pricing.tryIt', { days: TRIAL_DAYS }) : t('home.start'),
 }))
 
 /* ------------------------------------------------------------ which fits */
@@ -45,21 +53,31 @@ const fitIndex = computed(() => {
   return i === -1 ? PLANS.length - 1 : i
 })
 const fit = computed(() => PLANS[fitIndex.value])
-const people = (n) => (n === 1 ? 'لشخص واحد' : n === 2 ? 'لشخصين' : `لفريق من ${count.format(n)}`)
 const reason = computed(() => {
-  const need = `${people(team.value)} ومواعيد تقارب ${count.format(perMonth.value)} في الشهر، تحتاج رسالة تذكير لكل موعد.`
+  const need = t('home.pricing.need', {
+    n: team.value,
+    team: count.format(team.value),
+    month: count.format(perMonth.value),
+  })
   const p = fit.value
   if (fits(p)) {
-    return `${need} ${p.name} تكفي: حتى ${count.format(p.staff)} في الفريق، و${count.format(p.messages)} رسالة شهرياً.`
+    return `${need} ${t('home.pricing.fitsLine', {
+      plan: p.name,
+      staff: count.format(p.staff),
+      messages: count.format(p.messages),
+    })}`
   }
   // Even the largest falls short: say what to add, from the plan file.
   const short = []
-  if (p.staff < team.value) short.push(`تتسع لـ${count.format(p.staff)} في الفريق فقط`)
+  if (p.staff < team.value) short.push(t('home.pricing.shortStaff', { staff: count.format(p.staff) }))
   if (p.messages < perMonth.value)
     short.push(
-      `أضف باقات رسائل عند الحاجة (${count.format(MESSAGE_PACK.messages)} رسالة بـ${MESSAGE_PACK.priceMinor / 100} ر.س)`,
+      t('home.pricing.shortMessages', {
+        n: count.format(MESSAGE_PACK.messages),
+        price: MESSAGE_PACK.priceMinor / 100,
+      }),
     )
-  return `${need} ${p.name} أوسع باقة: ${short.join('، و')}.`
+  return `${need} ${t('home.pricing.largest', { plan: p.name, short: short.join(t('home.pricing.shortJoin')) })}`
 })
 const shortOf = (p, key) =>
   key === 'staff' ? p.staff < team.value : key === 'messages' ? p.messages < perMonth.value : false
@@ -70,19 +88,26 @@ function step(d) {
 
 /* --------------------------------------------------------------- the rows */
 const FEATURES = [
-  { label: 'حجوزات بلا حد، وصفحة حجز بلا حساب للعميل', included: [true, true, true] },
-  { key: 'staff', label: 'عدد الموظفين', included: PLANS.map((p) => count.format(p.staff)) },
+  { label: t('home.pricing.rows.unlimited'), included: [true, true, true] },
+  {
+    key: 'staff',
+    label: t('home.pricing.rows.staff'),
+    included: PLANS.map((p) => count.format(p.staff)),
+  },
   {
     key: 'messages',
-    label: 'رسائل واتساب شهرياً',
+    label: t('home.pricing.rows.messages'),
     included: PLANS.map((p) => count.format(p.messages)),
   },
-  { label: 'مساعد الحضور: تذكير وتأكيد', included: [true, true, true] },
-  { label: 'صندوق محادثات العملاء', included: [true, true, true] },
-  { label: 'إعادة ملء المواعيد الملغاة', included: PLAN_DATA.map((p) => p.features.refill) },
-  { label: 'طلب عربون من المعرّضين للغياب', included: PLAN_DATA.map((p) => p.features.deposits) },
+  { label: t('home.pricing.rows.guard'), included: [true, true, true] },
+  { label: t('home.pricing.rows.inbox'), included: [true, true, true] },
+  { label: t('plans.features.refill'), included: PLAN_DATA.map((p) => p.features.refill) },
+  { label: t('plans.features.deposits'), included: PLAN_DATA.map((p) => p.features.deposits) },
   {
-    label: `باقة ${MESSAGE_PACK.messages} رسالة إضافية بـ${MESSAGE_PACK.priceMinor / 100} ر.س`,
+    label: t('home.pricing.rows.pack', {
+      n: MESSAGE_PACK.messages,
+      price: MESSAGE_PACK.priceMinor / 100,
+    }),
     included: [true, true, true],
   },
 ]
@@ -104,8 +129,8 @@ const saving = (p) => p.monthly * 12 - p.monthly * YEARLY_MONTHS
   <section id="pricing" class="section bg-surface">
     <div class="section-inner">
       <SectionHeading
-        title="ابدأ مجاناً، وادفع حين يكبر نشاطك"
-        :lede="`كل منشأة جديدة تبدأ بتجربة الاحترافية ${TRIAL_DAYS} يوماً بلا بطاقة. بلا عقود ولا رسوم إعداد.`"
+        :title="t('home.pricing.title')"
+        :lede="t('home.pricing.lede', { plan: planByKey(TRIAL_PLAN).name, days: TRIAL_DAYS })"
       />
 
       <!-- which one is mine -->
@@ -116,13 +141,13 @@ const saving = (p) => p.monthly * 12 - p.monthly * YEARLY_MONTHS
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div class="flex items-center gap-3">
             <span id="team-label" class="text-fg text-sm font-semibold"
-              >كم شخصاً يستقبل الحجوزات عندك؟</span
+              >{{ t('home.pricing.team') }}</span
             >
             <div class="flex items-center gap-1.5" role="group" aria-labelledby="team-label">
               <button
                 type="button"
                 class="border-border bg-surface text-fg-muted hover:text-fg grid h-10 w-10 place-items-center rounded-[var(--radius-md)] border disabled:opacity-40"
-                aria-label="أقل"
+                :aria-label="t('home.pricing.fewer')"
                 :disabled="team <= 1"
                 @click="step(-1)"
               >
@@ -132,7 +157,7 @@ const saving = (p) => p.monthly * 12 - p.monthly * YEARLY_MONTHS
               <button
                 type="button"
                 class="border-border bg-surface text-fg-muted hover:text-fg grid h-10 w-10 place-items-center rounded-[var(--radius-md)] border disabled:opacity-40"
-                aria-label="أكثر"
+                :aria-label="t('home.pricing.moreTeam')"
                 :disabled="team >= 30"
                 @click="step(1)"
               >
@@ -141,10 +166,10 @@ const saving = (p) => p.monthly * 12 - p.monthly * YEARLY_MONTHS
             </div>
           </div>
           <p class="text-fg-subtle text-sm">
-            مواعيدك في الأسبوع:
+            {{ t('home.pricing.perWeek') }}
             <span class="text-fg font-bold" data-numeric>{{ count.format(perWeek) }}</span>
             <a href="#calculator" class="text-fg ms-1 font-semibold underline underline-offset-4"
-              >عدّلها في الحاسبة</a
+              >{{ t('home.pricing.editInCalc') }}</a
             >
           </p>
         </div>
@@ -162,13 +187,13 @@ const saving = (p) => p.monthly * 12 - p.monthly * YEARLY_MONTHS
           :class="!yearly ? 'text-fg' : 'text-fg-subtle'"
           @click="yearly = false"
         >
-          شهري
+          {{ t('home.pricing.monthly') }}
         </button>
         <button
           type="button"
           role="switch"
           :aria-checked="yearly"
-          aria-label="التبديل بين الدفع الشهري والسنوي"
+          :aria-label="t('home.pricing.toggle')"
           class="relative h-8 shrink-0 rounded-full border transition-colors"
           :class="yearly ? 'bg-primary border-primary' : 'border-border bg-surface-sunken'"
           style="width: 3.75rem"
@@ -185,10 +210,10 @@ const saving = (p) => p.monthly * 12 - p.monthly * YEARLY_MONTHS
           :class="yearly ? 'text-fg' : 'text-fg-subtle'"
           @click="yearly = true"
         >
-          سنوي
+          {{ t('home.pricing.yearly') }}
         </button>
         <span class="bg-success-50 text-success-700 rounded-full px-2 py-0.5 text-[11px] font-bold">
-          شهران مجاناً
+          {{ t('home.pricing.twoFree') }}
         </span>
       </div>
 
@@ -196,11 +221,11 @@ const saving = (p) => p.monthly * 12 - p.monthly * YEARLY_MONTHS
       <div v-reveal class="hidden md:block">
         <table class="w-full border-collapse">
           <caption class="sr-only">
-            مقارنة الباقات والمزايا المتضمّنة في كل منها
+            {{ t('home.pricing.caption') }}
           </caption>
           <thead>
             <tr>
-              <th class="w-2/5"><span class="sr-only">الميزة</span></th>
+              <th class="w-2/5"><span class="sr-only">{{ t('home.pricing.feature') }}</span></th>
               <th
                 v-for="(p, pi) in PLANS"
                 :key="p.name"
@@ -219,16 +244,18 @@ const saving = (p) => p.monthly * 12 - p.monthly * YEARLY_MONTHS
                     <span
                       v-if="pi === fitIndex"
                       class="bg-primary text-fg-on-primary absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-0.5 text-[11px] font-bold whitespace-nowrap"
-                      >تناسبك</span
+                      >{{ t('home.pricing.fit') }}</span
                     >
                   </Transition>
                   <p class="type-h3 text-fg">{{ p.name }}</p>
                   <p class="text-fg-subtle mt-0.5 text-[12px]">{{ p.tagline }}</p>
                   <p class="mt-3 flex items-baseline justify-center gap-1.5">
                     <span class="text-fg text-2xl font-extrabold whitespace-nowrap" data-numeric>{{
-                      p.monthly ? `${count.format(shownPrice[pi])} ر.س` : 'مجاناً'
+                      p.monthly
+                        ? t('home.sar', { n: count.format(shownPrice[pi]) })
+                        : t('home.pricing.free')
                     }}</span>
-                    <span v-if="p.monthly > 0" class="text-fg-subtle text-[12px]">/ شهرياً</span>
+                    <span v-if="p.monthly > 0" class="text-fg-subtle text-[12px]">{{ t('home.pricing.perMonth') }}</span>
                   </p>
                   <Transition name="badge">
                     <p
@@ -236,7 +263,7 @@ const saving = (p) => p.monthly * 12 - p.monthly * YEARLY_MONTHS
                       class="text-success-700 mt-1 text-xs font-semibold"
                       data-numeric
                     >
-                      توفّر {{ count.format(saving(p)) }} ر.س في السنة
+                      {{ t('home.pricing.save', { n: count.format(saving(p)) }) }}
                     </p>
                   </Transition>
                   <RouterLink
@@ -275,7 +302,7 @@ const saving = (p) => p.monthly * 12 - p.monthly * YEARLY_MONTHS
                   <span
                     v-if="shortOf(PLANS[i], f.key)"
                     class="text-danger-700 block text-[11px] font-semibold"
-                    >لا تكفي</span
+                    >{{ t('home.pricing.notEnough') }}</span
                   >
                 </template>
                 <Check
@@ -285,7 +312,8 @@ const saving = (p) => p.monthly * 12 - p.monthly * YEARLY_MONTHS
                 />
                 <Minus v-else class="text-border-strong mx-auto h-4.5 w-4.5" aria-hidden="true" />
                 <span class="sr-only">
-                  {{ PLANS[i].name }} — {{ inc ? 'متضمّن' : 'غير متضمّن' }}
+                  {{ PLANS[i].name }} —
+                  {{ inc ? t('home.pricing.included') : t('home.pricing.notIncluded') }}
                 </span>
               </td>
             </tr>
@@ -309,22 +337,24 @@ const saving = (p) => p.monthly * 12 - p.monthly * YEARLY_MONTHS
           <span
             v-if="pi === fitIndex"
             class="bg-primary text-fg-on-primary absolute start-5 -top-3 rounded-full px-3 py-0.5 text-[11px] font-bold"
-            >تناسبك</span
+            >{{ t('home.pricing.fit') }}</span
           >
           <h3 class="type-h3 text-fg">{{ p.name }}</h3>
           <p class="text-fg-subtle mt-0.5 text-[13px]">{{ p.tagline }}</p>
           <p class="mt-4 flex items-baseline gap-1.5">
             <span class="text-fg text-3xl font-extrabold whitespace-nowrap" data-numeric>{{
-              p.monthly ? `${count.format(shownPrice[pi])} ر.س` : 'مجاناً'
+              p.monthly
+                ? t('home.sar', { n: count.format(shownPrice[pi]) })
+                : t('home.pricing.free')
             }}</span>
-            <span v-if="p.monthly > 0" class="text-fg-subtle text-[13px]">/ شهرياً</span>
+            <span v-if="p.monthly > 0" class="text-fg-subtle text-[13px]">{{ t('home.pricing.perMonth') }}</span>
           </p>
           <p
             v-if="yearly && p.monthly > 0"
             class="text-success-700 mt-1 text-xs font-semibold"
             data-numeric
           >
-            توفّر {{ count.format(saving(p)) }} ر.س في السنة
+            {{ t('home.pricing.save', { n: count.format(saving(p)) }) }}
           </p>
           <RouterLink
             to="/register"
@@ -357,8 +387,11 @@ const saving = (p) => p.monthly * 12 - p.monthly * YEARLY_MONTHS
                 aria-hidden="true"
               />
               <Minus v-else class="text-border-strong mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{{ f.label }}<template v-if="shortOf(p, f.key)"> · لا تكفي</template></span>
-              <span class="sr-only">{{ f.included[pi] ? '— متضمّن' : '— غير متضمّن' }}</span>
+              <span>{{ f.label }}<template v-if="shortOf(p, f.key)">
+                  · {{ t('home.pricing.notEnough') }}</template
+                ></span>
+              <span class="sr-only">—
+                {{ f.included[pi] ? t('home.pricing.included') : t('home.pricing.notIncluded') }}</span>
             </li>
           </ul>
         </article>

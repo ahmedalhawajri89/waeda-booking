@@ -1,4 +1,5 @@
 import { buildSeedBookings, customers as seedCustomers } from './seed'
+import { dataKey, L } from '@/i18n'
 import { DEFAULT_HOURS, DEFAULT_RESOURCES, DEFAULT_SERVICES } from './catalog'
 import { DEFAULT_BUSINESS } from './business'
 import { effectivePlan, MESSAGE_PACK, TRIAL_DAYS } from './plans'
@@ -46,17 +47,17 @@ import { digitsOnly } from '@/lib/digits'
  * @property {() => Promise<void>} reset
  */
 
-const KEY_BOOKINGS = 'bookingpro:bookings:v1'
-const KEY_CUSTOMERS = 'bookingpro:customers:v1'
+const KEY_BOOKINGS = dataKey('bookingpro:bookings:v1')
+const KEY_CUSTOMERS = dataKey('bookingpro:customers:v1')
 // v2: the demo became one coherent clinic (named specialists, categories).
-const KEY_CATALOG = 'bookingpro:catalog:v2'
-const KEY_SEEDED_ON = 'bookingpro:seededOn:v1'
-const KEY_GUARD = 'bookingpro:guard:v1'
-const KEY_MESSAGES = 'bookingpro:messages:v1'
-const KEY_WAITLIST = 'bookingpro:waitlist:v1'
+const KEY_CATALOG = dataKey('bookingpro:catalog:v2')
+const KEY_SEEDED_ON = dataKey('bookingpro:seededOn:v1')
+const KEY_GUARD = dataKey('bookingpro:guard:v1')
+const KEY_MESSAGES = dataKey('bookingpro:messages:v1')
+const KEY_WAITLIST = dataKey('bookingpro:waitlist:v1')
 /** Set once a visitor opens their own business: the demo seed stops arriving. */
-const KEY_OWNED = 'bookingpro:owned:v1'
-const KEY_SUBSCRIPTION = 'bookingpro:subscription:v1'
+const KEY_OWNED = dataKey('bookingpro:owned:v1')
+const KEY_SUBSCRIPTION = dataKey('bookingpro:subscription:v1')
 
 /** Simulated latency, so loading states are real rather than theoretical. */
 const LATENCY_MS = 220
@@ -138,9 +139,9 @@ class LocalRepository {
     // One yes, one running late, one who moves to another day and picks a time.
     const [yes, late, move] = asked
     if (yes) reply(yes.bookingId, '1')
-    if (late) reply(late.bookingId, 'بتأخر ربع ساعة')
+    if (late) reply(late.bookingId, L('بتأخر ربع ساعة', "I'll be 15 minutes late"))
     if (move) {
-      reply(move.bookingId, 'ممكن أغير الموعد لبكرة؟')
+      reply(move.bookingId, L('ممكن أغير الموعد لبكرة؟', 'Can I move it to tomorrow?'))
       reply(move.bookingId, '1')
     }
     // And one who cancels: the furthest-off booking of a service someone is
@@ -156,7 +157,7 @@ class LocalRepository {
           new Date(b.startAt).getTime() - Date.now() > 2 * 3_600_000,
       )
       .at(-1)
-    if (cancelling) reply(cancelling.id, 'ما بقدر اجي، ألغيه')
+    if (cancelling) reply(cancelling.id, L('ما بقدر اجي، ألغيه', "I can't make it, please cancel"))
 
     // The guard's next run offers the freed time on; the first person asked takes it.
     const refill = planActions({
@@ -174,7 +175,7 @@ class LocalRepository {
         ...state,
         waitlist,
         offerId: firstOffer.id,
-        text: 'أكيد',
+        text: L('أكيد', 'Sure'),
         nextReference: () => LocalRepository.#nextReference(state.bookings),
       })
       state = { ...state, ...won }

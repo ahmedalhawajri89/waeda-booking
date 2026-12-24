@@ -12,150 +12,28 @@ import {
   Trophy,
   UtensilsCrossed,
 } from 'lucide-vue-next'
+import { isAr, t, tm } from '@/i18n'
 
 /**
  * One product, seven kinds of business. Picking a sector rewrites the booking
  * page beside it with that sector's own services, people and words, so the
  * visitor sees their business rather than a generic one.
  */
-const SECTORS = [
-  {
-    key: 'clinic',
-    icon: Stethoscope,
-    label: 'العيادات والمراكز الطبية',
-    short: 'العيادات',
-    line: 'حجوزات المرضى وتنظيم مواعيد الأطباء.',
-    business: 'عيادات النخبة',
-    who: 'الطبيب',
-    staff: ['د. سارة', 'د. خالد', 'أي طبيب'],
-    services: [
-      { name: 'كشف عام', meta: '20 دقيقة', price: '150 ر.س' },
-      { name: 'استشارة أسنان', meta: '30 دقيقة', price: '200 ر.س' },
-      { name: 'مراجعة', meta: '15 دقيقة', price: '80 ر.س' },
-    ],
-    points: [
-      'جدول مستقل لكل طبيب وغرفة',
-      'تذكير يطلب التأكيد قبل الموعد بيوم',
-      'ملف لكل مريض وسجل زياراته',
-    ],
-  },
-  {
-    key: 'salon',
-    icon: Scissors,
-    label: 'الصالونات ومراكز التجميل',
-    short: 'الصالونات',
-    line: 'حجز الجلسات وتوزيعها على أوقات العمل.',
-    business: 'صالون لمسة',
-    who: 'الأخصائية',
-    staff: ['أ. ريم', 'أ. هيا', 'أي أخصائية'],
-    services: [
-      { name: 'قص وتصفيف', meta: '45 دقيقة', price: '120 ر.س' },
-      { name: 'صبغة كاملة', meta: '90 دقيقة', price: '350 ر.س' },
-      { name: 'تنظيف بشرة', meta: '60 دقيقة', price: '220 ر.س' },
-    ],
-    points: [
-      'مدة كل خدمة ووقت التجهيز بعدها',
-      'العربون يُسجَّل مع الحجز',
-      'قائمة انتظار للأيام المزدحمة',
-    ],
-  },
-  {
-    key: 'training',
-    icon: GraduationCap,
-    label: 'مراكز التدريب والتعليم',
-    short: 'التدريب',
-    line: 'حجز المحاضرات والحصص التدريبية.',
-    business: 'أكاديمية المسار',
-    who: 'المدرّب',
-    staff: ['أ. فهد', 'أ. منى', 'القاعة الكبرى'],
-    services: [
-      { name: 'حصة خصوصية', meta: '60 دقيقة', price: '120 ر.س' },
-      { name: 'ورشة جماعية', meta: 'ساعتان', price: '300 ر.س' },
-      { name: 'تحديد مستوى', meta: '30 دقيقة', price: 'مجاناً' },
-    ],
-    points: ['القاعات والمدربون كموارد مستقلة', 'تذكير للطالب وولي الأمر', 'سجل حضور لكل متدرب'],
-  },
-  {
-    key: 'services',
-    icon: Briefcase,
-    label: 'الشركات ومقدمو الخدمات',
-    short: 'الخدمات',
-    line: 'حجز الاستشارات ومواعيد العملاء.',
-    business: 'مكتب الراية للاستشارات',
-    who: 'المستشار',
-    staff: ['م. عبدالله', 'أ. نوف', 'أي مستشار'],
-    services: [
-      { name: 'استشارة أولية', meta: '30 دقيقة', price: 'مجاناً' },
-      { name: 'جلسة استشارية', meta: '60 دقيقة', price: '400 ر.س' },
-      { name: 'زيارة ميدانية', meta: 'ساعتان', price: '750 ر.س' },
-    ],
-    points: [
-      'رابط حجز تضعه في توقيع بريدك',
-      'ملاحظات العميل تصلك قبل الاجتماع',
-      'إعادة جدولة دون مراسلات',
-    ],
-  },
-  {
-    key: 'restaurant',
-    icon: UtensilsCrossed,
-    label: 'المطاعم والمقاهي',
-    short: 'المطاعم',
-    line: 'إدارة حجوزات الطاولات وأوقات الذروة.',
-    business: 'مطعم سُفرة',
-    who: 'القسم',
-    staff: ['الصالة', 'الجلسات الخارجية', 'الركن العائلي'],
-    services: [
-      { name: 'طاولة لشخصين', meta: '90 دقيقة', price: 'بلا رسوم' },
-      { name: 'طاولة عائلية', meta: 'ساعتان', price: 'عربون 50 ر.س' },
-      { name: 'جلسة خاصة', meta: 'ساعتان', price: 'عربون 150 ر.س' },
-    ],
-    points: ['كل طاولة أو قسم بجدوله', 'تأكيد قبل الحجز بساعات', 'تعرف أوقات الذروة من الأرقام'],
-  },
-  {
-    key: 'sports',
-    icon: Trophy,
-    label: 'الملاعب والنوادي الرياضية',
-    short: 'الملاعب',
-    line: 'حجز الملاعب بالساعة، بسعر المساء، وحتى الفجر.',
-    business: 'نادي الأوج للبادل',
-    who: 'الملعب',
-    staff: ['ملعب 1', 'ملعب 2', 'أول ملعب متاح'],
-    services: [
-      { name: 'ملعب بادل', meta: '60 · 90 · 120 دقيقة', price: 'من 150 ر.س' },
-      { name: 'ملعب كرة خماسي', meta: '60 · 90 دقيقة', price: 'من 250 ر.س' },
-      { name: 'حجز أسبوعي ثابت', meta: 'كل أسبوع', price: 'بنفس السعر' },
-    ],
-    points: [
-      'العميل يختار المدة، والسعر يتغير معها',
-      'سعر أعلى بعد العصر يُحسب تلقائياً',
-      'دوام حتى الفجر وحجز أسبوعي متكرر',
-    ],
-  },
-  {
-    key: 'any',
-    icon: CalendarDays,
-    label: 'أي مشروع يحتاج إلى تنظيم مواعيده',
-    short: 'أي نشاط',
-    line: 'أي نشاط يحتاج إلى تنظيم مواعيده بطريقة واضحة.',
-    business: 'منشأتك',
-    who: 'الموظف',
-    staff: ['الفريق', 'الفرع الرئيسي', 'أي موظف'],
-    services: [
-      { name: 'موعد قصير', meta: '30 دقيقة', price: '100 ر.س' },
-      { name: 'موعد عادي', meta: '60 دقيقة', price: '180 ر.س' },
-      { name: 'زيارة', meta: '90 دقيقة', price: '250 ر.س' },
-    ],
-    points: [
-      'خدماتك ومددها وأسعارها كما تحددها',
-      'ساعات عمل مختلفة لكل يوم',
-      'يعمل على الجوال لك ولعملائك',
-    ],
-  },
-]
+const ICONS = {
+  clinic: Stethoscope,
+  salon: Scissors,
+  training: GraduationCap,
+  services: Briefcase,
+  restaurant: UtensilsCrossed,
+  sports: Trophy,
+  any: CalendarDays,
+}
+const TEXT = tm('home.sectors.items')
+const SECTORS = Object.entries(ICONS).map(([key, icon]) => ({ key, icon, ...TEXT[key] }))
 
 const active = ref(SECTORS[0].key)
 const sector = computed(() => SECTORS.find((s) => s.key === active.value))
-const TIMES = ['9:30 ص', '10:00 ص', '11:30 ص', '1:00 م', '4:30 م', '6:00 م']
+const TIMES = tm('home.sectors.timeList')
 /** 11:30 is taken on every page: a full day is part of the picture. */
 const TAKEN = 2
 
@@ -259,11 +137,14 @@ onBeforeUnmount(() => {
   scene.forEach(clearTimeout)
 })
 
+// The arrow that points the way the page reads moves on.
+const FORWARD = isAr ? 'ArrowLeft' : 'ArrowRight'
+const BACK = isAr ? 'ArrowRight' : 'ArrowLeft'
 function onKey(e, i) {
   const d =
-    e.key === 'ArrowDown' || e.key === 'ArrowLeft'
+    e.key === 'ArrowDown' || e.key === FORWARD
       ? 1
-      : e.key === 'ArrowUp' || e.key === 'ArrowRight'
+      : e.key === 'ArrowUp' || e.key === BACK
         ? -1
         : 0
   if (!d) return
@@ -278,9 +159,9 @@ function onKey(e, i) {
   <section id="sectors" ref="root" class="section bg-surface">
     <div class="section-inner">
       <header class="mb-12 max-w-2xl md:mb-16">
-        <h2 v-reveal class="type-h1 text-fg mb-4">لمن تناسب وعدة؟</h2>
+        <h2 v-reveal class="type-h1 text-fg mb-4">{{ t('home.sectors.title') }}</h2>
         <p v-reveal="60" class="type-lede">
-          لكل منشأة تعمل بالمواعيد. اختر نشاطك وشاهد كيف تبدو صفحة الحجز لعملائك.
+          {{ t('home.sectors.lede') }}
         </p>
       </header>
 
@@ -298,7 +179,7 @@ function onKey(e, i) {
           <div
             ref="tablist"
             role="tablist"
-            aria-label="القطاعات"
+            :aria-label="t('home.sectors.tabs')"
             aria-orientation="vertical"
             class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0"
           >
@@ -357,7 +238,7 @@ function onKey(e, i) {
             @click="userPaused = !userPaused"
           >
             <component :is="userPaused ? Play : Pause" class="h-3.5 w-3.5" aria-hidden="true" />
-            {{ userPaused ? 'تشغيل الجولة' : 'إيقاف الجولة' }}
+            {{ userPaused ? t('home.sectors.play') : t('home.sectors.pause') }}
           </button>
         </div>
 
@@ -386,7 +267,9 @@ function onKey(e, i) {
                 </div>
               </div>
 
-              <p class="rise text-fg-subtle mb-2 text-xs font-semibold" style="--d: 60ms">الخدمة</p>
+              <p class="rise text-fg-subtle mb-2 text-xs font-semibold" style="--d: 60ms">
+                {{ t('home.sectors.service') }}
+              </p>
               <ul class="mb-5 space-y-2">
                 <li
                   v-for="(svc, i) in sector.services"
@@ -420,7 +303,7 @@ function onKey(e, i) {
               </div>
 
               <p class="rise text-fg-subtle mb-2 text-xs font-semibold" style="--d: 380ms">
-                أقرب الأوقات، غداً
+                {{ t('home.sectors.times') }}
               </p>
               <div class="rise grid grid-cols-3 gap-2" style="--d: 420ms">
                 <span
@@ -448,7 +331,12 @@ function onKey(e, i) {
                   >
                     <Check class="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span class="truncate">
-                      تم الحجز · {{ sector.services[sel]?.name }} · {{ TIMES[time] }}
+                      {{
+                        t('home.sectors.booked', {
+                          service: sector.services[sel]?.name,
+                          time: TIMES[time],
+                        })
+                      }}
                     </span>
                   </p>
                 </Transition>
@@ -459,7 +347,7 @@ function onKey(e, i) {
           <Transition name="swap" mode="out-in">
             <div :key="sector.key" class="self-center">
               <p class="rise text-fg mb-4 font-bold" style="--d: 120ms">
-                ما يهمّ {{ sector.short === 'أي نشاط' ? 'نشاطك' : sector.short }}
+                {{ sector.matters }}
               </p>
               <ul class="space-y-3">
                 <li
@@ -480,7 +368,7 @@ function onKey(e, i) {
                 to="/book"
                 class="text-fg hover:text-primary-fg decoration-border-strong mt-6 inline-flex items-center gap-1 text-sm font-bold underline underline-offset-4 transition-colors"
               >
-                جرّب صفحة حجز حقيقية
+                {{ t('home.sectors.tryReal') }}
               </RouterLink>
             </div>
           </Transition>
@@ -562,6 +450,9 @@ function onKey(e, i) {
   animation-name: fill;
   animation-timing-function: linear;
   animation-fill-mode: both;
+}
+html[dir='ltr'] .tour-bar {
+  transform-origin: left;
 }
 @keyframes fill {
   from {

@@ -43,6 +43,7 @@ import { hasConflict } from '@/lib/availability'
 import { clone } from '@/lib/clone'
 import { planFor } from '@/lib/guard'
 import { notableFactors } from '@/lib/risk'
+import { locale, t, tm } from '@/i18n'
 
 /**
  * One booking, as the desk needs it.
@@ -106,10 +107,10 @@ watch(
 )
 const thread = computed(() => (booking.value ? guard.thread(booking.value.id) : []))
 const TABS = computed(() => [
-  { value: 'details', label: 'التفاصيل' },
-  { value: 'customer', label: 'العميل' },
-  { value: 'chat', label: 'المحادثة', count: thread.value.length },
-  { value: 'log', label: 'السجل', count: booking.value?.history.length ?? 0 },
+  { value: 'details', label: t('ops.detail.tabs.details') },
+  { value: 'customer', label: t('ops.detail.tabs.customer') },
+  { value: 'chat', label: t('ops.detail.tabs.chat'), count: thread.value.length },
+  { value: 'log', label: t('ops.detail.tabs.log'), count: booking.value?.history.length ?? 0 },
 ])
 
 /* ------------------------------------------- walking the day, in place */
@@ -143,7 +144,7 @@ function withUndo(label, mutate) {
   const before = booking.value ? clone(booking.value) : null
   mutate()
   toast.success(label, {
-    action: before ? { label: 'تراجع', onClick: () => store.restore(before) } : undefined,
+    action: before ? { label: t('ops.detail.undo'), onClick: () => store.restore(before) } : undefined,
   })
 }
 function setStatus(status, label) {
@@ -168,12 +169,17 @@ const firstName = computed(() => view.value?.customer?.name?.split(' ')[0] ?? ''
 const reminderLink = computed(() =>
   booking.value
     ? wa(
-        `أهلاً ${firstName.value}، نذكّرك بموعدك في ${business.name} ${relativeDayTime(booking.value.startAt)} (${view.value?.service?.name}). نرجو تأكيد حضورك.`,
+        t('ops.detail.reminderText', {
+          name: firstName.value,
+          business: business.name,
+          when: relativeDayTime(booking.value.startAt),
+          service: view.value?.service?.name,
+        }),
       )
     : null,
 )
 const thanksLink = computed(() =>
-  wa(`شكراً ${firstName.value} على زيارتك ${business.name}. يسعدنا نشوفك مرة ثانية 🌿`),
+  wa(t('ops.detail.thanksText', { name: firstName.value, business: business.name })),
 )
 
 /** Book the same customer again: same service, same person, a fresh time. */
@@ -204,8 +210,8 @@ const roster = computed(() => {
         x.startAt === b.startAt &&
         x.status !== 'cancelled',
     )
-    .map((x) => ({ b: x, name: store.hydrate(x).customer?.name ?? 'عميل' }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'ar'))
+    .map((x) => ({ b: x, name: store.hydrate(x).customer?.name ?? t('ops.detail.customer') }))
+    .sort((a, b) => a.name.localeCompare(b.name, locale))
 })
 const rosterOpen = computed(() =>
   roster.value.filter((r) => r.b.status === 'pending' || r.b.status === 'confirmed'),
@@ -213,15 +219,15 @@ const rosterOpen = computed(() =>
 function markSeat(id, status) {
   const before = clone(store.byId(id))
   store.setStatus(id, status)
-  toast.success(status === 'completed' ? 'سُجّل الحضور' : 'سُجّل الغياب', {
-    action: { label: 'تراجع', onClick: () => store.restore(before) },
+  toast.success(status === 'completed' ? t('ops.detail.seatCame') : t('ops.detail.seatMissed'), {
+    action: { label: t('ops.detail.undo'), onClick: () => store.restore(before) },
   })
 }
 function allCame() {
   const before = rosterOpen.value.map((r) => clone(r.b))
   for (const r of rosterOpen.value) store.setStatus(r.b.id, 'completed')
-  toast.success(`سُجّل حضور ${before.length}`, {
-    action: { label: 'تراجع', onClick: () => before.forEach((x) => store.restore(x)) },
+  toast.success(t('ops.detail.allCameToast', { n: before.length }), {
+    action: { label: t('ops.detail.undo'), onClick: () => before.forEach((x) => store.restore(x)) },
   })
 }
 
@@ -236,28 +242,28 @@ const laterInSeries = computed(() =>
 function cancelRest() {
   const before = laterInSeries.value.map((b) => clone(b))
   for (const b of laterInSeries.value) store.setStatus(b.id, 'cancelled')
-  toast.success(`أُلغيت ${before.length} حجوزات بعد هذا الأسبوع`, {
-    action: { label: 'تراجع', onClick: () => before.forEach((b) => store.restore(b)) },
+  toast.success(t('ops.detail.restCancelled', { n: before.length }), {
+    action: { label: t('ops.detail.undo'), onClick: () => before.forEach((b) => store.restore(b)) },
   })
 }
 
 const moreItems = computed(() => {
   const b = booking.value
   if (!b) return []
-  const items = [{ value: 'copy', label: 'نسخ رقم الحجز', icon: Copy }]
+  const items = [{ value: 'copy', label: t('ops.detail.copyRef'), icon: Copy }]
   if (laterInSeries.value.length)
     items.push({
       value: 'cancel-rest',
-      label: `إلغاء ما بعده من السلسلة (${laterInSeries.value.length})`,
+      label: t('ops.detail.cancelRest', { n: laterInSeries.value.length }),
       icon: XCircle,
       separated: true,
     })
   if (b.paymentStatus === 'paid')
-    items.push({ value: 'refund', label: 'إعادة المبلغ', icon: Undo2, separated: true })
+    items.push({ value: 'refund', label: t('ops.detail.refund'), icon: Undo2, separated: true })
   if (live.value)
     items.push({
       value: 'cancel',
-      label: 'إلغاء الحجز',
+      label: t('ops.detail.cancel'),
       icon: XCircle,
       tone: 'danger',
       separated: true,
@@ -268,19 +274,19 @@ async function onMore(v) {
   if (v === 'copy') {
     try {
       await navigator.clipboard.writeText(booking.value.reference)
-      toast.success('نُسخ رقم الحجز')
+      toast.success(t('ops.detail.refCopied'))
     } catch {
-      toast.error('تعذّر النسخ')
+      toast.error(t('ops.detail.copyFailed'))
     }
   }
-  if (v === 'no_show') setStatus('no_show', 'سُجّل عدم الحضور')
-  if (v === 'refund') setPayment('refunded', 'سُجّلت إعادة المبلغ')
+  if (v === 'no_show') setStatus('no_show', t('ops.detail.noShowDone'))
+  if (v === 'refund') setPayment('refunded', t('ops.detail.refundDone'))
   if (v === 'cancel') confirmCancel.value = true
   if (v === 'cancel-rest') cancelRest()
 }
 function doCancel() {
   confirmCancel.value = false
-  setStatus('cancelled', 'أُلغي الحجز')
+  setStatus('cancelled', t('ops.detail.cancelDone'))
 }
 
 /* ------------------------------------------------------------- notes */
@@ -294,7 +300,7 @@ function saveNote() {
   if (!booking.value) return
   store.addNote(booking.value.id, noteDraft.value.trim())
   editingNote.value = false
-  toast.success('حُفظت الملاحظة')
+  toast.success(t('ops.detail.noteSaved'))
 }
 
 /* ----------------------------------------------------------- customer */
@@ -325,10 +331,10 @@ const history = computed(() => {
 
 /* -------------------------------------------------------------- money */
 const PAYMENT_LINE = {
-  unpaid: { label: 'لم يُدفع شيء بعد', tone: 'text-fg-muted' },
-  deposit_paid: { label: 'دُفع عربون، والباقي عند الحضور', tone: 'text-warning-700' },
-  paid: { label: 'مدفوع بالكامل', tone: 'text-success-700' },
-  refunded: { label: 'أُعيد المبلغ للعميل', tone: 'text-fg-subtle' },
+  unpaid: { label: t('ops.detail.payLine.unpaid'), tone: 'text-fg-muted' },
+  deposit_paid: { label: t('ops.detail.payLine.deposit_paid'), tone: 'text-warning-700' },
+  paid: { label: t('ops.detail.payLine.paid'), tone: 'text-success-700' },
+  refunded: { label: t('ops.detail.payLine.refunded'), tone: 'text-fg-subtle' },
 }
 
 /* ---------------------------------------------------------------- log */
@@ -343,7 +349,7 @@ const EVENT_ICON = {
   note_added: NotebookPen,
 }
 const lastEvent = computed(() => booking.value?.history.at(-1) ?? null)
-const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي', walk_in: 'حضور مباشر' }
+const CHANNEL = tm('ops.detail.channel')
 </script>
 
 <template>
@@ -359,14 +365,14 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
         v-if="dayList.length > 1"
         class="text-fg-faint me-1 hidden text-xs sm:inline"
         data-numeric
-        >{{ position + 1 }} من {{ dayList.length }}</span
+        >{{ t('ops.detail.position', { n: position + 1, total: dayList.length }) }}</span
       >
       <button
         type="button"
         class="text-fg-subtle hover:text-fg hover:bg-surface-hover grid h-9 w-9 place-items-center rounded-[var(--radius-md)] disabled:opacity-30"
         :disabled="!prevId"
-        aria-label="الحجز السابق في اليوم (K)"
-        title="الحجز السابق (K)"
+        :aria-label="t('ops.detail.prevLabel')"
+        :title="t('ops.detail.prevTitle')"
         @click="goTo(prevId)"
       >
         <ChevronRight class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
@@ -375,8 +381,8 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
         type="button"
         class="text-fg-subtle hover:text-fg hover:bg-surface-hover grid h-9 w-9 place-items-center rounded-[var(--radius-md)] disabled:opacity-30"
         :disabled="!nextId"
-        aria-label="الحجز التالي في اليوم (J)"
-        title="الحجز التالي (J)"
+        :aria-label="t('ops.detail.nextLabel')"
+        :title="t('ops.detail.nextTitle')"
         @click="goTo(nextId)"
       >
         <ChevronLeft class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
@@ -392,13 +398,13 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
         <span
           v-if="arrivedNew"
           class="bg-primary-soft text-primary-fg inline-flex items-center rounded-[var(--radius-sm)] px-2 py-1 text-xs font-semibold"
-          >جديد من صفحة الحجز</span
+          >{{ t('ops.detail.newFromPage') }}</span
         >
         <span
           v-if="conflicted"
           class="border-danger-100 bg-danger-50 text-danger-700 inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-1 text-xs font-semibold"
         >
-          تعارض مع حجز آخر
+          {{ t('ops.detail.conflict') }}
         </span>
         <span class="text-fg-subtle ms-auto text-xs" data-numeric>
           {{ relativeDayTime(booking.startAt) }} · {{ fromNow(booking.startAt) }}
@@ -412,21 +418,21 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
             v-if="booking.status === 'pending'"
             variant="primary"
             :icon="Check"
-            @click="setStatus('confirmed', 'تم تأكيد الحجز')"
-            >تأكيد</BaseButton
+            @click="setStatus('confirmed', t('ops.detail.confirmedDone'))"
+            >{{ t('ops.detail.confirm') }}</BaseButton
           >
-          <BaseButton :icon="CalendarClock" @click="rescheduleOpen = true">إعادة جدولة</BaseButton>
+          <BaseButton :icon="CalendarClock" @click="rescheduleOpen = true">{{ t('ops.detail.reschedule') }}</BaseButton>
           <a
             v-if="reminderLink"
             :href="reminderLink"
             target="_blank"
             rel="noopener"
             class="border-border text-fg hover:bg-surface-hover inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 text-sm font-semibold sm:px-3"
-            aria-label="ذكّره بالموعد على واتساب"
-            title="ذكّره بالموعد على واتساب"
+            :aria-label="t('ops.detail.remindLabel')"
+            :title="t('ops.detail.remindLabel')"
           >
             <BellRing class="h-4 w-4" aria-hidden="true" />
-            <span class="hidden sm:inline">ذكّره</span>
+            <span class="hidden sm:inline">{{ t('ops.detail.remind') }}</span>
           </a>
         </template>
         <!-- it is time, or past it, and nobody closed it -->
@@ -434,18 +440,18 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
           <BaseButton
             variant="primary"
             :icon="CircleCheckBig"
-            @click="setStatus('completed', 'اكتملت الخدمة')"
-            >حضر واكتمل</BaseButton
+            @click="setStatus('completed', t('ops.detail.completedDone'))"
+            >{{ t('ops.detail.arrivedCompleted') }}</BaseButton
           >
-          <BaseButton :icon="UserX" @click="setStatus('no_show', 'سُجّل عدم الحضور')"
-            >لم يحضر</BaseButton
+          <BaseButton :icon="UserX" @click="setStatus('no_show', t('ops.detail.noShowDone'))"
+            >{{ t('ops.detail.noShow') }}</BaseButton
           >
-          <BaseButton :icon="CalendarClock" @click="rescheduleOpen = true">إعادة جدولة</BaseButton>
+          <BaseButton :icon="CalendarClock" @click="rescheduleOpen = true">{{ t('ops.detail.reschedule') }}</BaseButton>
         </template>
         <!-- after it: keep the customer -->
         <template v-else-if="booking.status === 'completed'">
           <BaseButton variant="primary" :icon="CalendarPlus" @click="bookAgain"
-            >احجز موعده القادم</BaseButton
+            >{{ t('ops.detail.bookNext') }}</BaseButton
           >
           <a
             v-if="thanksLink"
@@ -454,25 +460,25 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
             rel="noopener"
             class="border-border text-fg hover:bg-surface-hover inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-md)] border px-3 text-sm font-semibold"
           >
-            <Heart class="h-4 w-4" aria-hidden="true" /> رسالة شكر
+            <Heart class="h-4 w-4" aria-hidden="true" /> {{ t('ops.detail.thanks') }}
           </a>
         </template>
         <!-- it did not happen -->
         <template v-else>
           <BaseButton variant="primary" :icon="RotateCcw" @click="bookAgain"
-            >احجز له موعداً جديداً</BaseButton
+            >{{ t('ops.detail.bookNew') }}</BaseButton
           >
         </template>
 
         <span class="flex-1" />
-        <BaseMenu :items="moreItems" label="إجراءات أخرى" align="end" @select="onMore">
+        <BaseMenu :items="moreItems" :label="t('ops.detail.more')" align="end" @select="onMore">
           <template #trigger="{ open }">
             <button
               type="button"
               class="border-border text-fg-muted hover:bg-surface-hover grid h-10 w-10 place-items-center rounded-[var(--radius-md)] border"
               :aria-expanded="open"
               aria-haspopup="menu"
-              aria-label="إجراءات أخرى"
+              :aria-label="t('ops.detail.more')"
             >
               <MoreHorizontal class="h-4 w-4" aria-hidden="true" />
             </button>
@@ -480,7 +486,7 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
         </BaseMenu>
       </div>
 
-      <nav class="-mb-px flex gap-1 overflow-x-auto" role="tablist" aria-label="أقسام الحجز">
+      <nav class="-mb-px flex gap-1 overflow-x-auto" role="tablist" :aria-label="t('ops.detail.sections')">
         <button
           v-for="t in TABS"
           :key="t.value"
@@ -514,26 +520,26 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
           class="border-border grid grid-cols-2 overflow-hidden rounded-[var(--radius-lg)] border"
         >
           <div class="border-border border-e border-b p-3.5">
-            <dt class="text-fg-subtle text-xs">الموعد</dt>
+            <dt class="text-fg-subtle text-xs">{{ t('ops.detail.when') }}</dt>
             <dd class="text-fg mt-0.5 text-sm font-semibold">{{ fullDate(booking.startAt) }}</dd>
             <dd class="text-fg-muted text-xs" data-numeric>
               {{ timeRange(booking.startAt, booking.endAt) }}
             </dd>
           </div>
           <div class="border-border border-b p-3.5">
-            <dt class="text-fg-subtle text-xs">مع</dt>
+            <dt class="text-fg-subtle text-xs">{{ t('ops.detail.with') }}</dt>
             <dd class="text-fg mt-0.5 text-sm font-semibold">{{ view.resource?.name ?? '—' }}</dd>
             <dd v-if="view.resource?.role" class="text-fg-muted text-xs">
               {{ view.resource.role }}
             </dd>
           </div>
           <div class="border-border border-e p-3.5">
-            <dt class="text-fg-subtle text-xs">الخدمة</dt>
+            <dt class="text-fg-subtle text-xs">{{ t('ops.detail.service') }}</dt>
             <dd class="text-fg mt-0.5 text-sm font-semibold">{{ view.service?.name }}</dd>
             <dd class="text-fg-muted text-xs">{{ CHANNEL[booking.channel] ?? '' }}</dd>
           </div>
           <div class="p-3.5">
-            <dt class="text-fg-subtle text-xs">أُنشئ</dt>
+            <dt class="text-fg-subtle text-xs">{{ t('ops.detail.created') }}</dt>
             <dd class="text-fg mt-0.5 text-sm font-semibold">
               {{ booking.createdAt ? fromNow(booking.createdAt) : '—' }}
             </dd>
@@ -550,7 +556,7 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
         >
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 id="pay-h" class="text-fg-subtle text-xs font-semibold">الدفع</h3>
+              <h3 id="pay-h" class="text-fg-subtle text-xs font-semibold">{{ t('ops.detail.payment') }}</h3>
               <p class="font-display text-fg text-xl font-bold" data-numeric>
                 {{ money(booking.priceMinor) }}
               </p>
@@ -562,8 +568,8 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
               <BaseButton
                 v-if="booking.paymentStatus === 'unpaid'"
                 size="sm"
-                @click="setPayment('deposit_paid', 'سُجّل العربون')"
-                >سجّل عربوناً</BaseButton
+                @click="setPayment('deposit_paid', t('ops.detail.depositDone'))"
+                >{{ t('ops.detail.recordDeposit') }}</BaseButton
               >
               <BaseButton
                 v-if="
@@ -572,8 +578,8 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
                 size="sm"
                 variant="primary"
                 :icon="Wallet"
-                @click="setPayment('paid', 'سُجّل الدفع كاملاً')"
-                >سجّل الدفع</BaseButton
+                @click="setPayment('paid', t('ops.detail.paidDone'))"
+                >{{ t('ops.detail.recordPaid') }}</BaseButton
               >
             </div>
           </div>
@@ -587,7 +593,7 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
         >
           <div class="mb-2 flex items-center justify-between gap-2">
             <h3 id="risk-h" class="text-fg flex items-center gap-1.5 text-sm font-semibold">
-              <ShieldAlert class="text-fg-subtle h-4 w-4" aria-hidden="true" /> احتمال الغياب
+              <ShieldAlert class="text-fg-subtle h-4 w-4" aria-hidden="true" /> {{ t('ops.detail.risk') }}
             </h3>
             <RiskBadge :risk="risk" />
           </div>
@@ -602,20 +608,20 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
               >{{ f.delta > 0 ? '↑' : '↓' }} {{ f.label }}</span
             >
           </p>
-          <p class="text-fg-subtle text-xs">المساعد سيفعل: {{ plan.join('، ثم ') }}</p>
+          <p class="text-fg-subtle text-xs">{{ t('ops.detail.plan', { steps: plan.join(t('ops.detail.planJoin')) }) }}</p>
         </section>
 
         <!-- notes -->
         <section>
           <div class="mb-2 flex items-center justify-between">
-            <h3 class="text-fg-subtle text-xs font-semibold">ملاحظات</h3>
+            <h3 class="text-fg-subtle text-xs font-semibold">{{ t('ops.detail.notes') }}</h3>
             <button
               v-if="!editingNote"
               type="button"
               class="text-fg-subtle hover:text-fg text-xs font-semibold"
               @click="startNote"
             >
-              {{ booking.notes ? 'تعديل' : 'إضافة ملاحظة' }}
+              {{ booking.notes ? t('ops.detail.edit') : t('ops.detail.addNote') }}
             </button>
           </div>
           <div v-if="editingNote" class="space-y-2">
@@ -623,11 +629,11 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
               v-model="noteDraft"
               rows="3"
               class="border-border bg-surface text-fg focus:border-fg w-full rounded-[var(--radius-md)] border p-2.5 text-sm"
-              aria-label="ملاحظات الحجز"
+              :aria-label="t('ops.detail.notesLabel')"
             />
             <div class="flex justify-end gap-2">
-              <BaseButton size="sm" variant="ghost" @click="editingNote = false">إلغاء</BaseButton>
-              <BaseButton size="sm" variant="primary" @click="saveNote">حفظ</BaseButton>
+              <BaseButton size="sm" variant="ghost" @click="editingNote = false">{{ t('ops.detail.cancelEdit') }}</BaseButton>
+              <BaseButton size="sm" variant="primary" @click="saveNote">{{ t('ops.detail.save') }}</BaseButton>
             </div>
           </div>
           <p
@@ -636,7 +642,7 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
           >
             {{ booking.notes }}
           </p>
-          <p v-else class="text-fg-faint text-sm">لا ملاحظات.</p>
+          <p v-else class="text-fg-faint text-sm">{{ t('ops.detail.noNotes') }}</p>
         </section>
 
         <!-- the last thing that happened, so the log is rarely needed -->
@@ -644,8 +650,8 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
         <section v-if="roster.length" data-roster aria-labelledby="roster-h">
           <div class="mb-2 flex items-center justify-between gap-2">
             <h3 id="roster-h" class="text-fg-subtle text-xs font-semibold">
-              المشاركون في هذه الحصة
-              <span data-numeric>· {{ roster.length }} من {{ view.service.capacity }}</span>
+              {{ t('ops.detail.roster') }}
+              <span data-numeric>{{ t('ops.detail.rosterCount', { n: roster.length, capacity: view.service.capacity }) }}</span>
             </h3>
             <button
               v-if="hasStarted && rosterOpen.length > 1"
@@ -653,7 +659,7 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
               class="text-success-700 text-xs font-semibold"
               @click="allCame"
             >
-              الكل حضر
+              {{ t('ops.detail.allCame') }}
             </button>
           </div>
           <ul class="border-border divide-border divide-y rounded-[var(--radius-md)] border">
@@ -674,14 +680,14 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
                   class="border-border text-success-700 hover:bg-success-50 rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold"
                   @click="markSeat(r.b.id, 'completed')"
                 >
-                  حضر
+                  {{ t('ops.detail.arrived') }}
                 </button>
                 <button
                   type="button"
                   class="border-border text-danger-700 hover:bg-danger-50 rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold"
                   @click="markSeat(r.b.id, 'no_show')"
                 >
-                  لم يحضر
+                  {{ t('ops.detail.noShow') }}
                 </button>
               </template>
               <StatusBadge v-else :status="r.b.status" size="sm" />
@@ -695,17 +701,17 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
           data-series
         >
           <CalendarClock class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          حجز أسبوعي ·
-          <span data-numeric>{{ seriesAt + 1 }} من {{ series.length }}</span>
+          {{ t('ops.detail.weekly') }}
+          <span data-numeric>{{ t('ops.detail.seriesPos', { n: seriesAt + 1, total: series.length }) }}</span>
           <span v-if="laterInSeries.length" class="text-fg-subtle"
-            >· {{ laterInSeries.length }} قادمة</span
+            >{{ t('ops.detail.upcoming', { n: laterInSeries.length }) }}</span
           >
         </p>
 
         <p v-if="lastEvent" class="text-fg-subtle flex items-start gap-2 text-xs">
           <History class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span
-            >آخر تغيير: {{ lastEvent.summary }} ·
+            >{{ t('ops.detail.lastChange', { summary: lastEvent.summary }) }}
             <span data-numeric>{{ fromNow(lastEvent.at) }}</span></span
           >
         </p>
@@ -729,8 +735,8 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
             v-if="view.customer"
             :href="`tel:${view.customer.phone}`"
             class="border-border text-fg-muted hover:text-fg grid h-9 w-9 place-items-center rounded-full border"
-            aria-label="اتصال"
-            title="اتصال"
+            :aria-label="t('ops.detail.call')"
+            :title="t('ops.detail.call')"
             ><Phone class="h-4 w-4" aria-hidden="true"
           /></a>
           <a
@@ -739,8 +745,8 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
             target="_blank"
             rel="noopener"
             class="border-border text-fg-muted hover:text-fg grid h-9 w-9 place-items-center rounded-full border"
-            aria-label="واتساب"
-            title="واتساب"
+            :aria-label="t('ops.detail.whatsapp')"
+            :title="t('ops.detail.whatsapp')"
             ><MessageCircle class="h-4 w-4" aria-hidden="true"
           /></a>
         </div>
@@ -750,11 +756,11 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
           class="border-border grid grid-cols-3 overflow-hidden rounded-[var(--radius-lg)] border text-center"
         >
           <div class="border-border border-e p-3">
-            <dt class="text-fg-subtle text-[11px]">زيارات</dt>
+            <dt class="text-fg-subtle text-[11px]">{{ t('ops.detail.visits') }}</dt>
             <dd class="text-fg text-lg font-bold" data-numeric>{{ history.visits }}</dd>
           </div>
           <div class="border-border border-e p-3">
-            <dt class="text-fg-subtle text-[11px]">غياب</dt>
+            <dt class="text-fg-subtle text-[11px]">{{ t('ops.detail.noShows') }}</dt>
             <dd
               class="text-lg font-bold"
               :class="history.noShows ? 'text-danger-700' : 'text-fg'"
@@ -767,13 +773,13 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
             </dd>
           </div>
           <div class="p-3">
-            <dt class="text-fg-subtle text-[11px]">أنفق</dt>
+            <dt class="text-fg-subtle text-[11px]">{{ t('ops.detail.spent') }}</dt>
             <dd class="text-fg text-lg font-bold" data-numeric>{{ money(history.spend) }}</dd>
           </div>
         </dl>
 
         <section v-if="history?.upcoming.length">
-          <h3 class="text-fg-subtle mb-2 text-xs font-semibold">مواعيده القادمة</h3>
+          <h3 class="text-fg-subtle mb-2 text-xs font-semibold">{{ t('ops.detail.theirUpcoming') }}</h3>
           <ul class="border-border divide-border divide-y rounded-[var(--radius-md)] border">
             <li v-for="b in history.upcoming" :key="b.id">
               <button
@@ -791,7 +797,7 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
         </section>
 
         <section v-if="history?.past.length">
-          <h3 class="text-fg-subtle mb-2 text-xs font-semibold">آخر زياراته</h3>
+          <h3 class="text-fg-subtle mb-2 text-xs font-semibold">{{ t('ops.detail.theirPast') }}</h3>
           <ul class="border-border divide-border divide-y rounded-[var(--radius-md)] border">
             <li v-for="b in history.past" :key="b.id">
               <button
@@ -812,7 +818,7 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
           v-if="view.customer"
           :to="{ path: '/app/customers', query: { customer: view.customer.id } }"
           class="text-fg-subtle hover:text-fg block text-center text-xs font-semibold underline-offset-4 hover:underline"
-          >ملف العميل الكامل</RouterLink
+          >{{ t('ops.detail.fullFile') }}</RouterLink
         >
       </div>
 
@@ -823,7 +829,7 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
           :to="{ path: '/app/guard', query: { tab: 'conversations', c: booking.id } }"
           class="border-border text-fg hover:bg-surface-hover flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border py-2 text-sm font-semibold"
         >
-          <MessagesSquare class="h-4 w-4" aria-hidden="true" /> افتح في صندوق المحادثات للرد
+          <MessagesSquare class="h-4 w-4" aria-hidden="true" /> {{ t('ops.detail.openInbox') }}
         </RouterLink>
       </div>
 
@@ -858,9 +864,9 @@ const CHANNEL = { online: 'من صفحة الحجز', phone: 'حجز هاتفي'
 
   <ConfirmDialog
     :open="confirmCancel"
-    title="إلغاء الحجز؟"
-    :message="`سيتم إلغاء حجز ${view?.customer?.name ?? ''} في ${booking ? fullDate(booking.startAt) : ''}. يمكنك التراجع مباشرة بعد الإلغاء.`"
-    confirm-label="نعم، ألغِ الحجز"
+    :title="t('ops.detail.cancelTitle')"
+    :message="t('ops.detail.cancelMessage', { name: view?.customer?.name ?? '', date: booking ? fullDate(booking.startAt) : '' })"
+    :confirm-label="t('ops.detail.cancelConfirm')"
     @confirm="doCancel"
     @cancel="confirmCancel = false"
   />

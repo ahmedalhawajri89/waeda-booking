@@ -8,6 +8,7 @@ import { useBookingsStore } from '@/stores/bookings'
 import { useSubscriptionStore } from '@/stores/subscription'
 import { DEFAULT_POLICY, TIER, planFor, withDefaults } from '@/lib/guard'
 import { tierOf } from '@/lib/risk'
+import { t } from '@/i18n'
 
 /**
  * The guard's policy, edited as a draft and previewed against this week's real
@@ -41,7 +42,7 @@ const highPct = computed({
   set: (v) => (draft.value = { ...draft.value, highAt: Number(v) / 100 }),
 })
 
-const hours = (list) => list.map((h) => ({ value: String(h), label: `${h} ساعة` }))
+const hours = (list) => list.map((h) => ({ value: String(h), label: t('guard.policy.hours', { n: h }) }))
 const field = (key) =>
   computed({
     get: () => String(draft.value[key]),
@@ -59,9 +60,9 @@ const preview = computed(() => {
 
 const error = computed(() => {
   if (draft.value.highAt <= draft.value.mediumAt)
-    return 'حد الخطر المرتفع يجب أن يكون أعلى من المتوسط.'
+    return t('guard.policy.highAboveMedium')
   if (draft.value.autoRelease && draft.value.releaseHoursBefore >= draft.value.confirmHoursBefore)
-    return 'تحرير الموعد يجب أن يأتي بعد طلب التأكيد، أي بساعات أقل قبل الموعد.'
+    return t('guard.policy.releaseAfterConfirm')
   return ''
 })
 
@@ -69,9 +70,9 @@ async function save() {
   if (error.value) return
   try {
     await guard.save(draft.value)
-    toast.success('حُفظت سياسة الحماية')
+    toast.success(t('guard.policy.saved'))
   } catch {
-    toast.error('تعذّر حفظ السياسة.')
+    toast.error(t('guard.policy.saveFailed'))
   }
 }
 </script>
@@ -79,16 +80,15 @@ async function save() {
 <template>
   <div class="space-y-5">
     <section class="surface p-4">
-      <h2 class="text-fg text-sm font-bold">متى يُعتبر الحجز معرّضاً للغياب؟</h2>
+      <h2 class="text-fg text-sm font-bold">{{ t('guard.policy.whenTitle') }}</h2>
       <p class="text-fg-subtle mt-1 text-xs">
-        يُحسب الاحتمال من سجل منشأتك. ارفع الحدود لتقل الحجوزات المُنبَّه عليها، أو اخفضها لحماية
-        أكثر.
+        {{ t('guard.policy.whenLede') }}
       </p>
 
       <div class="mt-4 grid gap-5 sm:grid-cols-2">
         <label class="block">
           <span class="text-fg flex justify-between text-[13px] font-semibold">
-            خطر متوسط من <span data-numeric>{{ mediumPct }}%</span>
+            {{ t('guard.policy.mediumFrom') }} <span data-numeric>{{ mediumPct }}%</span>
           </span>
           <input
             v-model="mediumPct"
@@ -101,7 +101,7 @@ async function save() {
         </label>
         <label class="block">
           <span class="text-fg flex justify-between text-[13px] font-semibold">
-            خطر مرتفع من <span data-numeric>{{ highPct }}%</span>
+            {{ t('guard.policy.highFrom') }} <span data-numeric>{{ highPct }}%</span>
           </span>
           <input
             v-model="highPct"
@@ -117,25 +117,25 @@ async function save() {
       <div
         class="bg-surface-sunken mt-4 flex flex-wrap gap-4 rounded-[var(--radius-md)] px-3 py-2 text-xs"
       >
-        <span class="text-fg-subtle">بهذه الحدود، حجوزات الأسبوع القادم:</span>
-        <span v-for="t in ['high', 'medium', 'low']" :key="t" class="text-fg font-semibold">
-          {{ TIER[t].short }} <span data-numeric>{{ preview[t] }}</span>
+        <span class="text-fg-subtle">{{ t('guard.policy.preview') }}</span>
+        <span v-for="tier in ['high', 'medium', 'low']" :key="tier" class="text-fg font-semibold">
+          {{ TIER[tier].short }} <span data-numeric>{{ preview[tier] }}</span>
         </span>
       </div>
     </section>
 
     <section class="surface space-y-4 p-4">
-      <h2 class="text-fg text-sm font-bold">ماذا يفعل المساعد؟</h2>
+      <h2 class="text-fg text-sm font-bold">{{ t('guard.policy.doTitle') }}</h2>
 
       <div class="grid gap-4 sm:grid-cols-2">
         <BaseSelect
           v-model="remind"
-          label="تذكير لكل الحجوزات قبل الموعد بـ"
+          :label="t('guard.policy.remind')"
           :options="hours([2, 6, 12, 24, 48])"
         />
         <BaseSelect
           v-model="confirm"
-          label="طلب تأكيد (متوسط ومرتفع) قبل الموعد بـ"
+          :label="t('guard.policy.confirm')"
           :options="hours([2, 3, 6, 12, 24])"
         />
       </div>
@@ -149,15 +149,15 @@ async function save() {
         />
         <span>
           <span class="text-fg flex items-center gap-2 text-sm font-semibold"
-            >طلب عربون من الحجوزات مرتفعة الخطر
+            >{{ t('guard.policy.deposit') }}
             <RouterLink
               v-if="!sub.allows('deposits')"
               to="/app/settings?tab=plan"
               class="bg-surface-sunken text-fg-muted rounded-full px-2 py-0.5 text-[11px]"
-              >متاح في الاحترافية</RouterLink
+              >{{ t('guard.policy.depositPlan') }}</RouterLink
             >
           </span>
-          <span class="text-fg-subtle block text-xs">الدفع المسبق أقوى ما يخفض الغياب.</span>
+          <span class="text-fg-subtle block text-xs">{{ t('guard.policy.depositHint') }}</span>
         </span>
       </label>
 
@@ -165,33 +165,33 @@ async function save() {
         <input v-model="draft.autoRelease" type="checkbox" class="accent-primary mt-1 h-4 w-4" />
         <span>
           <span class="text-fg block text-sm font-semibold"
-            >تحرير الموعد تلقائياً إن لم يُؤكَّد</span
+            >{{ t('guard.policy.autoRelease') }}</span
           >
           <span class="text-fg-subtle block text-xs">
-            يُعرض الوقت على قائمة الانتظار بدل أن يضيع. يمكنك إيقافه متى شئت.
+            {{ t('guard.policy.autoReleaseHint') }}
           </span>
         </span>
       </label>
       <BaseSelect
         v-if="draft.autoRelease"
         v-model="release"
-        label="يُحرَّر قبل الموعد بـ"
+        :label="t('guard.policy.release')"
         :options="hours([1, 2, 3, 6])"
       />
 
       <div class="border-border border-t pt-4">
-        <p class="text-fg-subtle mb-2 text-xs font-semibold">معاينة الخطة لكل مستوى</p>
+        <p class="text-fg-subtle mb-2 text-xs font-semibold">{{ t('guard.policy.planPreview') }}</p>
         <div class="grid gap-3 sm:grid-cols-3">
           <div
-            v-for="t in ['low', 'medium', 'high']"
-            :key="t"
+            v-for="tier in ['low', 'medium', 'high']"
+            :key="tier"
             class="bg-surface-sunken rounded-[var(--radius-md)] p-3"
           >
-            <p class="text-fg mb-1 text-xs font-bold">{{ TIER[t].label }}</p>
+            <p class="text-fg mb-1 text-xs font-bold">{{ TIER[tier].label }}</p>
             <ol
               class="text-fg-muted list-inside list-decimal space-y-0.5 text-[11px] leading-relaxed"
             >
-              <li v-for="step in planFor(t, draft)" :key="step">{{ step }}</li>
+              <li v-for="step in planFor(tier, draft)" :key="step">{{ step }}</li>
             </ol>
           </div>
         </div>
@@ -202,18 +202,18 @@ async function save() {
 
     <div class="flex items-center justify-end gap-2">
       <BaseButton variant="ghost" :disabled="!dirty" @click="draft = withDefaults(guard.policy)"
-        >تراجع</BaseButton
+        >{{ t('guard.undo') }}</BaseButton
       >
-      <BaseButton variant="ghost" @click="draft = { ...DEFAULT_POLICY }"
-        >الإعدادات المقترحة</BaseButton
-      >
+      <BaseButton variant="ghost" @click="draft = { ...DEFAULT_POLICY }">{{
+        t('guard.policy.suggested')
+      }}</BaseButton>
       <BaseButton
         variant="primary"
         :disabled="!dirty || !!error"
         :loading="guard.saving"
         @click="save"
       >
-        حفظ السياسة
+        {{ t('guard.policy.save') }}
       </BaseButton>
     </div>
   </div>

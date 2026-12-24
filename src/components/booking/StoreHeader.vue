@@ -2,10 +2,12 @@
 import { computed } from 'vue'
 import { MapPin } from 'lucide-vue-next'
 import AppLogo from '@/components/ui/AppLogo.vue'
+import LangSwitch from '@/components/ui/LangSwitch.vue'
 import { business } from '@/data/business'
 import { schedule } from '@/data/catalog'
 import { openAt, windowFor } from '@/lib/hours'
 import { time } from '@/lib/format'
+import { t } from '@/i18n'
 
 /**
  * The business at the top of every guest page: who, what, open or not, where.
@@ -15,10 +17,12 @@ import { time } from '@/lib/format'
 const current = computed(() => openAt(new Date(), schedule))
 const openNow = computed(() => current.value !== null)
 const hoursLine = computed(() => {
-  if (current.value) return `مفتوح الآن حتى ${time(current.value.close)}`
+  if (current.value) return t('booking.store.openUntil', { time: time(current.value.close) })
   const today = windowFor(new Date(), schedule)
-  if (!today) return 'مغلق اليوم'
-  return today.open > new Date() ? `يفتح ${time(today.open)}` : 'أغلق لهذا اليوم'
+  if (!today) return t('booking.store.closedToday')
+  return today.open > new Date()
+    ? t('booking.store.opensAt', { time: time(today.open) })
+    : t('booking.store.closedForDay')
 })
 /** A special period in force (Ramadan, a holiday) is worth saying out loud. */
 const period = computed(() => windowFor(new Date(), schedule)?.period ?? null)
@@ -28,9 +32,12 @@ const period = computed(() => windowFor(new Date(), schedule)?.period ?? null)
   <header class="bg-surface border-border border-b">
     <div class="mx-auto max-w-6xl px-4 sm:px-6">
       <div class="flex h-14 items-center justify-end gap-2">
-        <span class="text-fg-faint text-xs">الحجز عبر</span>
+        <LangSwitch class="-ms-3 me-auto" />
+        <span class="text-fg-faint text-xs">{{ t('booking.store.bookedVia') }}</span>
         <AppLogo compact mark-only class="opacity-80" />
-        <span class="text-fg-muted font-display text-sm font-bold">وعدة</span>
+        <span class="text-fg-muted font-display text-sm font-bold">{{
+          t('booking.store.brand')
+        }}</span>
       </div>
       <div class="flex items-center gap-4 pt-2 pb-6">
         <span

@@ -33,6 +33,12 @@ import {
   demandHeatmap,
   topServices,
 } from '@/lib/analytics'
+import { dir, isAr, t, tm } from '@/i18n'
+
+// Axes and tooltips follow the page: the value axis sits on the reading side.
+const START = isAr ? 'right' : 'left'
+const END = isAr ? 'left' : 'right'
+const TOOLTIP = { rtl: isAr, textDirection: dir }
 
 /**
  * The operational read-out. TodayView answers "what do I do now"; this
@@ -49,9 +55,9 @@ const route = useRoute()
 const router = useRouter()
 
 const RANGES = [
-  { value: '7', label: '7 أيام' },
-  { value: '30', label: '30 يوماً' },
-  { value: '90', label: '90 يوماً' },
+  { value: '7', label: t('app.analytics.range7') },
+  { value: '30', label: t('app.analytics.range30') },
+  { value: '90', label: t('app.analytics.range90') },
 ]
 
 const days = ref(String(route.query.range ?? '30'))
@@ -100,7 +106,7 @@ const revenueChart = computed(() => {
       labels: series.value.map((p) => p.label),
       datasets: [
         {
-          label: 'الإيراد المحصَّل (ر.س)',
+          label: t('app.analytics.revenueSeries'),
           data: series.value.map((p) => p.revenueMinor / 100),
           borderColor: c.primary,
           backgroundColor: c.primarySoft,
@@ -111,7 +117,7 @@ const revenueChart = computed(() => {
           yAxisID: 'y',
         },
         {
-          label: 'عدد الحجوزات',
+          label: t('app.analytics.bookingsSeries'),
           data: series.value.map((p) => p.bookings),
           borderColor: c.accent,
           borderDash: [4, 4],
@@ -128,17 +134,17 @@ const revenueChart = computed(() => {
       interaction: { mode: 'index', intersect: false },
       scales: {
         x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } },
-        y: { position: 'right', grid: { color: c.grid }, beginAtZero: true },
+        y: { position: START, grid: { color: c.grid }, beginAtZero: true },
         // Counts and money on one chart need separate scales, or the smaller
         // series flattens against the axis of the larger one.
-        y1: { position: 'left', grid: { display: false }, beginAtZero: true },
+        y1: { position: END, grid: { display: false }, beginAtZero: true },
       },
-      plugins: { legend: { display: false } },
+      plugins: { legend: { display: false }, tooltip: TOOLTIP },
     },
   }
 })
 
-const CHANNEL_LABELS = { online: 'الموقع', phone: 'الهاتف', walk_in: 'الاستقبال' }
+const CHANNEL_LABELS = tm('app.analytics.channels')
 
 /** The channels as a legend in words: each colour, its name, its count and share. */
 const channelLegend = computed(() => {
@@ -179,18 +185,12 @@ const channelChart = computed(() => {
       maintainAspectRatio: false,
       cutout: '62%',
       // The legend is drawn beside the ring in HTML, with counts and shares.
-      plugins: { legend: { display: false } },
+      plugins: { legend: { display: false }, tooltip: TOOLTIP },
     },
   }
 })
 
-const STATUS_LABELS = {
-  pending: 'بانتظار',
-  confirmed: 'مؤكد',
-  completed: 'مكتمل',
-  cancelled: 'ملغى',
-  no_show: 'لم يحضر',
-}
+const STATUS_LABELS = tm('app.analytics.statuses')
 
 const statusChart = computed(() => {
   const c = chartColors()
@@ -212,9 +212,9 @@ const statusChart = computed(() => {
       maintainAspectRatio: false,
       scales: {
         x: { grid: { display: false } },
-        y: { position: 'right', grid: { color: c.grid }, beginAtZero: true },
+        y: { position: START, grid: { color: c.grid }, beginAtZero: true },
       },
-      plugins: { legend: { display: false } },
+      plugins: { legend: { display: false }, tooltip: TOOLTIP },
     },
   }
 })
@@ -242,16 +242,19 @@ const servicesChart = computed(() => {
         x: { grid: { color: c.grid }, beginAtZero: true },
         y: { grid: { display: false } },
       },
-      plugins: { legend: { display: false } },
+      plugins: { legend: { display: false }, tooltip: TOOLTIP },
     },
   }
 })
 
 const summary = computed(
   () =>
-    `${kpis.value.bookingCount} حجز خلال ${days.value} يوماً، ` +
-    `إشغال ${pct(kpis.value.occupancy)}، ` +
-    `محصَّل ${money(kpis.value.revenueCollected)}.`,
+    t('app.analytics.summary', {
+      count: kpis.value.bookingCount,
+      days: days.value,
+      occupancy: pct(kpis.value.occupancy),
+      collected: money(kpis.value.revenueCollected),
+    }),
 )
 </script>
 
@@ -259,9 +262,9 @@ const summary = computed(
   <div class="w-full space-y-6 p-4 lg:p-6 2xl:px-8">
     <header class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <p class="text-fg-subtle text-[13px]">أرقام مشتقة من حجوزاتك، لا تقديرات.</p>
+        <p class="text-fg-subtle text-[13px]">{{ t('app.analytics.intro') }}</p>
       </div>
-      <BaseTabs v-model="days" :items="[...RANGES]" label="المدى الزمني" size="sm" />
+      <BaseTabs v-model="days" :items="[...RANGES]" :label="t('app.analytics.rangeLabel')" size="sm" />
     </header>
 
     <ErrorState v-if="store.error" :message="store.error" @retry="store.load(true)" />
@@ -276,8 +279,8 @@ const summary = computed(
       v-else-if="kpis.bookingCount === 0"
       :icon="CalendarRange"
       variant="no-results"
-      title="لا حجوزات في هذه الفترة"
-      description="جرّب مدى زمنياً أوسع، أو أنشئ حجزاً لترى الأرقام تتحرك."
+      :title="t('app.analytics.emptyTitle')"
+      :description="t('app.analytics.emptyText')"
     />
 
     <template v-else>
@@ -285,49 +288,49 @@ const summary = computed(
 
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <KpiCard
-          label="نسبة الإشغال"
+          :label="t('app.analytics.occupancy')"
           :value="pct(kpis.occupancy)"
-          hint="متوسط أيام العمل فقط"
+          :hint="t('app.analytics.occupancyHint')"
           :icon="TrendingUp"
         />
         <KpiCard
-          label="الإيراد المحصَّل"
+          :label="t('app.analytics.collected')"
           :value="money(kpis.revenueCollected)"
-          hint="حجوزات مدفوعة بالكامل"
+          :hint="t('app.analytics.collectedHint')"
           :icon="Wallet"
           tone="success"
         />
         <KpiCard
-          label="مستحق غير محصَّل"
+          :label="t('app.analytics.outstanding')"
           :value="money(kpis.revenueOutstanding)"
-          hint="مؤكدة أو مكتملة وغير مدفوعة"
+          :hint="t('app.analytics.outstandingHint')"
           :icon="Clock4"
           tone="warning"
         />
         <KpiCard
-          label="معدّل عدم الحضور"
+          :label="t('app.analytics.noShowRate')"
           :value="pct(kpis.noShowRate)"
-          hint="من الحجوزات التي حُسمت"
+          :hint="t('app.analytics.noShowHint')"
           :icon="UserX"
           :tone="kpis.noShowRate > 0.15 ? 'danger' : 'neutral'"
         />
         <KpiCard
-          label="معدّل الإلغاء"
+          :label="t('app.analytics.cancelRate')"
           :value="pct(kpis.cancellationRate)"
-          hint="من إجمالي الحجوزات"
+          :hint="t('app.analytics.cancelHint')"
           :icon="CircleSlash"
         />
         <KpiCard
-          label="وسيط مهلة الحجز"
-          :value="`${Math.round(kpis.medianLeadHours)} ساعة`"
-          hint="بين إنشاء الحجز وموعده"
+          :label="t('app.analytics.leadTime')"
+          :value="t('app.analytics.hours', { n: Math.round(kpis.medianLeadHours) })"
+          :hint="t('app.analytics.leadHint')"
           :icon="BarChart3"
         />
       </div>
 
       <section class="surface p-4">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 class="type-h3 text-fg">الإيراد وعدد الحجوزات</h2>
+          <h2 class="type-h3 text-fg">{{ t('app.analytics.revenueTitle') }}</h2>
           <ul class="text-fg-muted flex flex-wrap gap-4 text-xs" data-legend="revenue">
             <li class="flex items-center gap-1.5">
               <span
@@ -335,7 +338,7 @@ const summary = computed(
                 :style="{ background: lineColors.revenue }"
                 aria-hidden="true"
               />
-              الإيراد المحصَّل (ر.س)
+              {{ t('app.analytics.revenueSeries') }}
             </li>
             <li class="flex items-center gap-1.5">
               <span
@@ -343,25 +346,25 @@ const summary = computed(
                 :style="{ borderColor: lineColors.bookings }"
                 aria-hidden="true"
               />
-              عدد الحجوزات
+              {{ t('app.analytics.bookingsSeries') }}
             </li>
           </ul>
         </div>
         <BaseChart
           :config="revenueChart"
           :height="280"
-          summary="مخطط خطي يقارن الإيراد المحصَّل بعدد الحجوزات يومياً خلال الفترة المختارة."
+          :summary="t('app.analytics.revenueSummary')"
         />
       </section>
 
       <div class="grid gap-4 lg:grid-cols-2">
         <section class="surface p-4">
-          <h2 class="type-h3 text-fg mb-4">قنوات الحجز</h2>
+          <h2 class="type-h3 text-fg mb-4">{{ t('app.analytics.channelsTitle') }}</h2>
           <div class="grid items-center gap-4 sm:grid-cols-[1fr_auto]">
             <BaseChart
               :config="channelChart"
               :height="220"
-              :summary="`توزيع الحجوزات: الموقع ${channels.online}، الهاتف ${channels.phone}، الاستقبال ${channels.walk_in}.`"
+              :summary="t('app.analytics.channelsSummary', channels)"
             />
             <ul class="space-y-2.5 text-sm" data-legend="channels">
               <li v-for="l in channelLegend" :key="l.key" class="flex items-center gap-2.5">
@@ -379,19 +382,19 @@ const summary = computed(
         </section>
 
         <section class="surface p-4">
-          <h2 class="type-h3 text-fg mb-4">مزيج الحالات</h2>
+          <h2 class="type-h3 text-fg mb-4">{{ t('app.analytics.statusTitle') }}</h2>
           <BaseChart
             :config="statusChart"
             :height="240"
-            :summary="`عدد الحجوزات بكل حالة: بانتظار ${statuses.pending}، مؤكد ${statuses.confirmed}، مكتمل ${statuses.completed}، ملغى ${statuses.cancelled}، لم يحضر ${statuses.no_show}.`"
+            :summary="t('app.analytics.statusSummary', statuses)"
           />
         </section>
       </div>
 
       <section class="surface p-4">
-        <h2 class="type-h3 text-fg mb-1">أوقات الطلب</h2>
+        <h2 class="type-h3 text-fg mb-1">{{ t('app.analytics.demandTitle') }}</h2>
         <p class="text-fg-subtle mb-4 text-[13px]">
-          أكثر الأوقات طلباً حسب اليوم والساعة، لتعرف متى تحتاج طاقة إضافية.
+          {{ t('app.analytics.demandText') }}
         </p>
         <DemandHeatmap :cells="heatmap" :from-hour="FROM_HOUR" :to-hour="TO_HOUR" />
       </section>
@@ -399,17 +402,17 @@ const summary = computed(
       <div class="grid gap-4 xl:grid-cols-2">
         <section class="surface overflow-hidden" aria-labelledby="team-h">
           <header class="border-border border-b px-4 py-3">
-            <h2 id="team-h" class="type-h3 text-fg">الأداء حسب المختص</h2>
-            <p class="text-fg-subtle text-[13px]">من يحمل الإيراد، ومن يغيب عملاؤه أكثر.</p>
+            <h2 id="team-h" class="type-h3 text-fg">{{ t('app.analytics.teamTitle') }}</h2>
+            <p class="text-fg-subtle text-[13px]">{{ t('app.analytics.teamText') }}</p>
           </header>
           <table class="w-full text-sm">
             <thead>
               <tr class="border-border text-fg-subtle border-b text-xs">
-                <th scope="col" class="px-4 py-2 text-start font-semibold">المختص</th>
-                <th scope="col" class="px-4 py-2 text-end font-semibold">الحجوزات</th>
-                <th scope="col" class="px-4 py-2 text-end font-semibold">الوقت المحجوز</th>
-                <th scope="col" class="px-4 py-2 text-end font-semibold">الغياب</th>
-                <th scope="col" class="px-4 py-2 text-start font-semibold">الإيراد</th>
+                <th scope="col" class="px-4 py-2 text-start font-semibold">{{ t('app.analytics.colPerson') }}</th>
+                <th scope="col" class="px-4 py-2 text-end font-semibold">{{ t('app.analytics.colBookings') }}</th>
+                <th scope="col" class="px-4 py-2 text-end font-semibold">{{ t('app.analytics.colBooked') }}</th>
+                <th scope="col" class="px-4 py-2 text-end font-semibold">{{ t('app.analytics.colNoShow') }}</th>
+                <th scope="col" class="px-4 py-2 text-start font-semibold">{{ t('app.analytics.colRevenue') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -427,7 +430,7 @@ const summary = computed(
                     >
                     <span class="min-w-0">
                       <span class="text-fg block truncate font-semibold">{{
-                        r.resource?.name ?? 'محذوف'
+                        r.resource?.name ?? t('app.analytics.deleted')
                       }}</span>
                       <span v-if="r.resource?.role" class="text-fg-subtle block truncate text-xs">{{
                         r.resource.role
@@ -463,11 +466,11 @@ const summary = computed(
         </section>
 
         <section class="surface p-4">
-          <h2 class="type-h3 text-fg mb-4">أعلى الخدمات إيراداً</h2>
+          <h2 class="type-h3 text-fg mb-4">{{ t('app.analytics.servicesTitle') }}</h2>
           <BaseChart
             :config="servicesChart"
             :height="Math.max(160, services.length * 52)"
-            summary="أعمدة أفقية تعرض إيراد كل خدمة خلال الفترة المختارة، مرتّبة تنازلياً."
+            :summary="t('app.analytics.servicesSummary')"
           />
         </section>
       </div>

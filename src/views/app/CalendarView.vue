@@ -17,6 +17,7 @@ import ResourceDay from '@/components/booking/ResourceDay.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { CalendarX2 } from 'lucide-vue-next'
 import WeekGrid from '@/components/booking/WeekGrid.vue'
+import { isAr, t } from '@/i18n'
 
 const emit = defineEmits(['openBooking', 'createAt'])
 const { move } = useBookingMove()
@@ -26,9 +27,9 @@ const route = useRoute()
 const router = useRouter()
 
 const MODES = [
-  { value: 'day', label: 'يوم' },
-  { value: 'week', label: 'أسبوع' },
-  { value: 'agenda', label: 'قائمة' },
+  { value: 'day', label: t('app.calendar.day') },
+  { value: 'week', label: t('app.calendar.week') },
+  { value: 'agenda', label: t('app.calendar.agenda') },
 ]
 
 const mode = ref(route.query.view ?? 'day')
@@ -106,22 +107,22 @@ function openDay(date) {
       <div class="flex items-center gap-2">
         <!-- RTL: "previous" points right -->
         <IconButton
-          :icon="ChevronRight"
-          :label="mode === 'day' ? 'اليوم السابق' : 'الأسبوع السابق'"
+          :icon="isAr ? ChevronRight : ChevronLeft"
+          :label="mode === 'day' ? t('app.calendar.prevDay') : t('app.calendar.prevWeek')"
           @click="shift(-1)"
         />
         <div class="min-w-0">
           <h2 class="text-fg truncate text-base font-bold">{{ heading }}</h2>
           <p class="text-fg-subtle text-xs">
-            <template v-if="mode !== 'day'">{{ weekBookings.length }} حجز هذا الأسبوع</template>
+            <template v-if="mode !== 'day'">{{ t('app.calendar.weekCount', { n: weekBookings.length }) }}</template>
             <template v-else>
-              {{ isOpenOn(schedule, cursor) ? `${dayBookings.length} حجز` : 'مغلق' }}
+              {{ isOpenOn(schedule, cursor) ? t('app.calendar.dayCount', { n: dayBookings.length }) : t('app.calendar.closed') }}
             </template>
           </p>
         </div>
         <IconButton
-          :icon="ChevronLeft"
-          :label="mode === 'day' ? 'اليوم التالي' : 'الأسبوع التالي'"
+          :icon="isAr ? ChevronLeft : ChevronRight"
+          :label="mode === 'day' ? t('app.calendar.nextDay') : t('app.calendar.nextWeek')"
           @click="shift(1)"
         />
       </div>
@@ -132,15 +133,15 @@ function openDay(date) {
           size="sm"
           @click="cursor = startOfDay(new Date())"
         >
-          اليوم
+          {{ t('app.calendar.today') }}
         </BaseButton>
         <IconButton
           v-if="mode === 'day'"
           :icon="compact ? Rows3 : Rows4"
-          :label="compact ? 'عرض مريح' : 'عرض مضغوط'"
+          :label="compact ? t('app.calendar.roomy') : t('app.calendar.compact')"
           @click="compact = !compact"
         />
-        <BaseTabs v-model="mode" :items="MODES" label="عرض التقويم" size="sm" />
+        <BaseTabs v-model="mode" :items="MODES" :label="t('app.calendar.viewLabel')" size="sm" />
       </div>
     </header>
 
@@ -148,7 +149,7 @@ function openDay(date) {
 
     <template v-else-if="mode === 'day'">
       <p class="text-fg-subtle mb-2 hidden text-xs sm:block">
-        انقر وقتاً فارغاً لحجز جديد، واسحب الحجز لتغيير وقته أو الشخص.
+        {{ t('app.calendar.dayHint') }}
       </p>
       <div class="surface overflow-hidden">
         <ResourceDay
@@ -201,8 +202,8 @@ function openDay(date) {
       <div v-if="agenda.length === 0" class="surface">
         <EmptyState
           :icon="CalendarX2"
-          title="لا حجوزات في هذا الأسبوع"
-          description="انتقل بالسهمين إلى أسبوع آخر، أو شارك رابط صفحة الحجز مع عملائك."
+          :title="t('app.calendar.emptyTitle')"
+          :description="t('app.calendar.emptyText')"
         />
       </div>
     </div>

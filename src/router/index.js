@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { setPublicOrg } from '@/data/api/client'
 import { setConsoleScope } from '@/composables/useTheme'
+import { t } from '@/i18n'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -11,13 +12,13 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: () => import('@/views/HomeView.vue'),
-      meta: { title: 'نظام الحجوزات الاحترافي' },
+      meta: { title: t('app.titles.home') },
     },
     {
       path: '/book',
       name: 'book',
       component: () => import('@/views/BookingView.vue'),
-      meta: { title: 'احجز موعدك' },
+      meta: { title: t('app.titles.book') },
     },
     { path: '/booking', redirect: '/book' },
     // A business's own booking link, and the manage page under it.
@@ -25,19 +26,19 @@ const router = createRouter({
       path: '/b/:slug',
       name: 'business-book',
       component: () => import('@/views/BookingView.vue'),
-      meta: { title: 'احجز موعدك' },
+      meta: { title: t('app.titles.book') },
     },
     {
       path: '/b/:slug/booking/:reference',
       name: 'business-my-booking',
       component: () => import('@/views/MyBookingView.vue'),
-      meta: { title: 'حجزي' },
+      meta: { title: t('app.titles.myBooking') },
     },
     {
       path: '/booking/:reference',
       name: 'my-booking',
       component: () => import('@/views/MyBookingView.vue'),
-      meta: { title: 'حجزي' },
+      meta: { title: t('app.titles.myBooking') },
     },
 
     /* ----------------------------------------------------------- auth */
@@ -45,19 +46,19 @@ const router = createRouter({
       path: '/login',
       name: 'login',
       component: () => import('@/views/LoginView.vue'),
-      meta: { title: 'تسجيل الدخول', guestOnly: true },
+      meta: { title: t('app.titles.login'), guestOnly: true },
     },
     {
       path: '/register',
       name: 'register',
       component: () => import('@/views/RegisterView.vue'),
-      meta: { title: 'إنشاء حساب', guestOnly: true },
+      meta: { title: t('app.titles.register'), guestOnly: true },
     },
     {
       path: '/forgot-password',
       name: 'forgot-password',
       component: () => import('@/views/ForgotPasswordView.vue'),
-      meta: { title: 'استعادة كلمة المرور', guestOnly: true },
+      meta: { title: t('app.titles.forgot'), guestOnly: true },
     },
     {
       // Not guest-only: the emailed link has to work even in a browser that
@@ -65,7 +66,7 @@ const router = createRouter({
       path: '/reset-password',
       name: 'reset-password',
       component: () => import('@/views/ResetPasswordView.vue'),
-      meta: { title: 'كلمة مرور جديدة' },
+      meta: { title: t('app.titles.reset') },
     },
 
     /* ------------------------------------------------------- operator */
@@ -78,43 +79,43 @@ const router = createRouter({
           path: '',
           name: 'today',
           component: () => import('@/views/app/TodayView.vue'),
-          meta: { title: 'اليوم' },
+          meta: { title: t('app.titles.today') },
         },
         {
           path: 'calendar',
           name: 'calendar',
           component: () => import('@/views/app/CalendarView.vue'),
-          meta: { title: 'التقويم' },
+          meta: { title: t('app.titles.calendar') },
         },
         {
           path: 'guard',
           name: 'guard',
           component: () => import('@/views/app/GuardView.vue'),
-          meta: { title: 'مساعد الحضور' },
+          meta: { title: t('app.titles.guard') },
         },
         {
           path: 'analytics',
           name: 'analytics',
           component: () => import('@/views/app/AnalyticsView.vue'),
-          meta: { title: 'التحليلات' },
+          meta: { title: t('app.titles.analytics') },
         },
         {
           path: 'bookings',
           name: 'bookings',
           component: () => import('@/views/app/BookingsView.vue'),
-          meta: { title: 'الحجوزات' },
+          meta: { title: t('app.titles.bookings') },
         },
         {
           path: 'customers',
           name: 'customers',
           component: () => import('@/views/app/CustomersView.vue'),
-          meta: { title: 'العملاء' },
+          meta: { title: t('app.titles.customers') },
         },
         {
           path: 'settings',
           name: 'settings',
           component: () => import('@/views/app/SettingsView.vue'),
-          meta: { title: 'الإعدادات' },
+          meta: { title: t('app.titles.settings') },
         },
       ],
     },
@@ -127,7 +128,7 @@ const router = createRouter({
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/views/NotFoundView.vue'),
-      meta: { title: 'الصفحة غير موجودة' },
+      meta: { title: t('app.titles.notFound') },
     },
   ],
   scrollBehavior(to, from, savedPosition) {
@@ -174,7 +175,7 @@ router.afterEach((to) => {
   // The dark choice belongs to the console; every other page is light.
   setConsoleScope(to.path === '/app' || to.path.startsWith('/app/'))
   const title = to.meta.title
-  document.title = title ? `${title} · وعدة` : 'وعدة'
+  document.title = title ? `${title} · ${t('app.brand')}` : t('app.brand')
 })
 
 export default router

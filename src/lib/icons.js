@@ -8,6 +8,7 @@ import {
   Trophy,
   Wrench,
 } from 'lucide-vue-next'
+import { t } from '@/i18n'
 
 /**
  * Icon registry.
@@ -47,11 +48,11 @@ export function iconFor(key) {
 
 /** Arabic labels for the picker — the keys themselves are never shown. */
 export const SERVICE_ICON_LABELS = {
-  HeartPulse: 'رعاية صحية',
-  Stethoscope: 'عيادة',
-  Scissors: 'حلاقة وتجميل',
-  Sparkles: 'عناية',
-  Coffee: 'ضيافة',
-  Dumbbell: 'لياقة',
-  Wrench: 'صيانة',
+  HeartPulse: t('ops.icons.HeartPulse'),
+  Stethoscope: t('ops.icons.Stethoscope'),
+  Scissors: t('ops.icons.Scissors'),
+  Sparkles: t('ops.icons.Sparkles'),
+  Coffee: t('ops.icons.Coffee'),
+  Dumbbell: t('ops.icons.Dumbbell'),
+  Wrench: t('ops.icons.Wrench'),
 }

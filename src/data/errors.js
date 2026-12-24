@@ -1,3 +1,5 @@
+import { L } from '@/i18n'
+
 /**
  * Errors the repository raises that the UI is expected to handle, as opposed
  * to network or programming failures which it only reports.
@@ -12,7 +14,12 @@
  * should be reading HTTP semantics to decide what to tell an operator.
  */
 export class ConflictError extends Error {
-  constructor(message = 'هذا الوقت لم يعد متاحاً — اختر وقتاً آخر') {
+  constructor(
+    message = L(
+      'هذا الوقت لم يعد متاحاً — اختر وقتاً آخر',
+      'This time is no longer available. Please choose another.',
+    ),
+  ) {
     super(message)
     this.name = 'ConflictError'
   }

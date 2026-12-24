@@ -2,6 +2,7 @@ import { CalculationMethod, Coordinates, PrayerTimes } from 'adhan'
 import { addDays, addMinutes } from 'date-fns'
 import { cityByKey } from '@/data/cities'
 import { hijriOf } from './hijri'
+import { t } from '@/i18n'
 
 /**
  * Prayer pauses: the times a business does not take bookings because it
@@ -18,14 +19,9 @@ const STEP_MS = 5 * 60_000
 const down = (d) => new Date(Math.floor(d.getTime() / STEP_MS) * STEP_MS)
 const up = (d) => new Date(Math.ceil(d.getTime() / STEP_MS) * STEP_MS)
 
-const LABEL = {
-  fajr: 'صلاة الفجر',
-  dhuhr: 'صلاة الظهر',
-  asr: 'صلاة العصر',
-  maghrib: 'صلاة المغرب',
-  isha: 'صلاة العشاء',
-  jumuah: 'صلاة الجمعة',
-}
+const LABEL = Object.fromEntries(
+  ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'jumuah'].map((k) => [k, t(`settings.prayer.names.${k}`)]),
+)
 
 /**
  * The five times on a date, for a city.

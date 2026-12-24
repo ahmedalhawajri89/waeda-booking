@@ -1,6 +1,7 @@
 ﻿<script setup>
 import { CalendarX2 } from 'lucide-vue-next'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import { t } from '@/i18n'
 
 /**
  * Taken slots stay visible but disabled — absence is information. Hiding them
@@ -20,15 +21,15 @@ const emit = defineEmits(['update:modelValue'])
     <EmptyState
       variant="no-results"
       :icon="CalendarX2"
-      title="لا توجد أوقات متاحة"
-      description="هذا اليوم خارج ساعات العمل أو محجوز بالكامل. جرّب يوماً آخر."
+      :title="t('booking.slots.noneTitle')"
+      :description="t('booking.slots.noneBody')"
     />
   </div>
 
   <div
     v-else
     role="radiogroup"
-    aria-label="اختر الوقت"
+    :aria-label="t('booking.slots.pickTime')"
     class="grid gap-2"
     :class="
       layout === 'list' ? 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-2' : 'grid-cols-3 sm:grid-cols-4'
@@ -43,9 +44,9 @@ const emit = defineEmits(['update:modelValue'])
       :disabled="slot.state !== 'available'"
       :aria-label="
         slot.state === 'taken'
-          ? `${slot.label} — محجوز`
+          ? t('booking.slots.taken', { label: slot.label })
           : slot.state === 'past'
-            ? `${slot.label} — مضى`
+            ? t('booking.slots.past', { label: slot.label })
             : slot.label
       "
       class="h-10 rounded-[var(--radius-md)] border text-sm font-semibold transition-colors"

@@ -5,6 +5,7 @@ import { toast } from 'vue-sonner'
 import { useGuardStore } from '@/stores/guard'
 import { TEMPLATE_LABEL } from '@/lib/guardEngine'
 import { time, relativeDay } from '@/lib/format'
+import { t, tm } from '@/i18n'
 
 /**
  * The guard's conversation with one customer about one booking, and a way to
@@ -27,15 +28,15 @@ const draft = ref('')
 const sending = ref(false)
 
 const INTENT = {
-  confirm: { label: 'فُهم: تأكيد', tone: 'text-success-700' },
-  cancel: { label: 'فُهم: إلغاء', tone: 'text-danger-700' },
-  late: { label: 'فُهم: سيتأخر — أُبلغ الفريق', tone: 'text-warning-700' },
-  unknown: { label: 'لم يُفهم تلقائياً — أُحيل للفريق', tone: 'text-warning-700' },
-  reschedule: { label: 'فُهم: يريد موعداً آخر', tone: 'text-primary-fg' },
-  choose: { label: 'فُهم: اختار وقتاً', tone: 'text-success-700' },
+  confirm: { label: t('guard.thread.intent.confirm'), tone: 'text-success-700' },
+  cancel: { label: t('guard.thread.intent.cancel'), tone: 'text-danger-700' },
+  late: { label: t('guard.thread.intent.late'), tone: 'text-warning-700' },
+  unknown: { label: t('guard.thread.intent.unknown'), tone: 'text-warning-700' },
+  reschedule: { label: t('guard.thread.intent.reschedule'), tone: 'text-primary-fg' },
+  choose: { label: t('guard.thread.intent.choose'), tone: 'text-success-700' },
 }
 
-const QUICK = ['1', '2', 'بتأخر ربع ساعة', 'خلّيها بكرة العصر']
+const QUICK = tm('guard.thread.quick')
 
 /** The newest offer of times still waiting for an answer — its options become buttons. */
 const openOffer = computed(() => {
@@ -54,11 +55,11 @@ async function send(text = draft.value) {
   try {
     const intent = await guard.reply(props.bookingId, body)
     draft.value = ''
-    if (intent === 'confirm') toast.success('أكّد العميل حضوره')
-    else if (intent === 'choose') toast.success('نُقل الموعد إلى الوقت الذي اختاره العميل')
-    else if (intent === 'cancel') toast.success('ألغى العميل الحجز — الوقت متاح الآن')
+    if (intent === 'confirm') toast.success(t('guard.customerConfirmed'))
+    else if (intent === 'choose') toast.success(t('guard.thread.moved'))
+    else if (intent === 'cancel') toast.success(t('guard.thread.cancelled'))
   } catch {
-    toast.error('تعذّر إرسال الرد.')
+    toast.error(t('guard.sendFailed'))
   } finally {
     sending.value = false
   }
@@ -72,12 +73,12 @@ async function send(text = draft.value) {
       class="text-fg-muted mb-2 flex items-center gap-1.5 text-[13px] font-semibold"
     >
       <Bot class="text-primary-fg h-4 w-4" aria-hidden="true" />
-      محادثة المساعد
+      {{ t('guard.thread.title') }}
     </h3>
 
     <div class="bg-surface-sunken space-y-2 rounded-[var(--radius-md)] p-3">
       <p v-if="thread.length === 0" class="text-fg-subtle py-2 text-center text-xs">
-        لم تُرسل رسائل لهذا الحجز بعد — تُرسل تلقائياً حسب سياسة الحماية.
+        {{ t('guard.thread.empty') }}
       </p>
 
       <div
@@ -100,14 +101,14 @@ async function send(text = draft.value) {
               class="h-3 w-3"
               aria-hidden="true"
             />
-            {{ m.direction === 'out' ? TEMPLATE_LABEL[m.template] : 'العميل' }}
+            {{ m.direction === 'out' ? TEMPLATE_LABEL[m.template] : t('guard.thread.customer') }}
           </p>
           <p class="leading-relaxed whitespace-pre-line">{{ m.body }}</p>
           <div
             v-if="live && m.id === openOffer?.id"
             class="mt-2 flex flex-wrap gap-1.5"
             role="group"
-            aria-label="اختر كعميل"
+            :aria-label="t('guard.thread.pickAria')"
           >
             <button
               v-for="(at, i) in m.payload.options"
@@ -131,13 +132,15 @@ async function send(text = draft.value) {
     </div>
 
     <form v-if="live" class="mt-2" @submit.prevent="send()">
-      <label for="sim-reply" class="text-fg-subtle mb-1 block text-[11px]">محاكاة رد العميل</label>
+      <label for="sim-reply" class="text-fg-subtle mb-1 block text-[11px]">{{
+        t('guard.thread.simulate')
+      }}</label>
       <div class="flex gap-2">
         <input
           id="sim-reply"
           v-model="draft"
           type="text"
-          placeholder="اكتب كما يكتب العميل…"
+          :placeholder="t('guard.thread.placeholder')"
           class="border-border focus:border-primary bg-surface h-10 min-w-0 flex-1 rounded-[var(--radius-md)] border px-3 text-sm"
           autocomplete="off"
         />
@@ -145,7 +148,7 @@ async function send(text = draft.value) {
           type="submit"
           class="bg-primary hover:bg-primary-hover text-fg-on-primary inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] disabled:opacity-50"
           :disabled="!draft.trim() || sending"
-          aria-label="إرسال الرد"
+          :aria-label="t('guard.thread.sendAria')"
         >
           <Send class="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
         </button>

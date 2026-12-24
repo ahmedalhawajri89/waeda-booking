@@ -1,11 +1,14 @@
 <script setup>
 import { computed } from 'vue'
-import { ChevronLeft } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import { useBookingsStore } from '@/stores/bookings'
 import { money, relativeDayTime, timeRange } from '@/lib/format'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import RiskBadge from '@/components/guard/RiskBadge.vue'
 import { useGuardStore } from '@/stores/guard'
+import { isAr, t } from '@/i18n'
+
+const Chevron = isAr ? ChevronLeft : ChevronRight
 
 /**
  * One booking, rendered as a card on small screens and as a dense row from
@@ -46,7 +49,7 @@ const risk = computed(() => {
     <!-- who / what -->
     <div class="min-w-0 flex-1">
       <p class="text-fg truncate text-sm font-semibold">
-        {{ view.customer?.name ?? 'عميل محذوف' }}
+        {{ view.customer?.name ?? t('ops.row.deletedCustomer') }}
       </p>
       <p class="text-fg-subtle truncate text-xs">{{ view.service?.name ?? '—' }}</p>
     </div>
@@ -59,8 +62,9 @@ const risk = computed(() => {
       <span class="text-fg-muted hidden w-20 text-end text-sm font-semibold md:block" data-numeric>
         {{ money(booking.priceMinor) }}
       </span>
-      <ChevronLeft
-        class="text-fg-faint group-hover:text-fg-subtle hidden h-4 w-4 shrink-0 transition-transform group-hover:-translate-x-0.5 sm:block"
+      <Chevron
+        class="text-fg-faint group-hover:text-fg-subtle hidden h-4 w-4 shrink-0 transition-transform sm:block"
+        :class="isAr ? 'group-hover:-translate-x-0.5' : 'group-hover:translate-x-0.5'"
         aria-hidden="true"
       />
     </div>

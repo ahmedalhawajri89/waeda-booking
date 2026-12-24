@@ -14,7 +14,9 @@ import {
 import { toast } from 'vue-sonner'
 import AppLogo from '@/components/ui/AppLogo.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
+import LangSwitch from '@/components/ui/LangSwitch.vue'
 import { useAuthStore } from '@/stores/auth'
+import { t } from '@/i18n'
 
 /**
  * A forgotten password, step two: the page the emailed link opens.
@@ -39,9 +41,9 @@ const touched = ref(false)
 const submitting = ref(false)
 
 const RULES = [
-  { key: 'len', label: '8 أحرف على الأقل', test: (p) => p.length >= 8 },
-  { key: 'letter', label: 'حرف واحد على الأقل', test: (p) => /\p{L}/u.test(p) },
-  { key: 'digit', label: 'رقم واحد على الأقل', test: (p) => /\d/.test(p) },
+  { key: 'len', label: t('auth.reset.rules.len'), test: (p) => p.length >= 8 },
+  { key: 'letter', label: t('auth.reset.rules.letter'), test: (p) => /\p{L}/u.test(p) },
+  { key: 'digit', label: t('auth.reset.rules.digit'), test: (p) => /\d/.test(p) },
 ]
 // Length is the one rule the server enforces; short is weak whatever else.
 const passed = computed(() => {
@@ -52,17 +54,17 @@ const strength = computed(
   () =>
     [
       { label: '', bar: 'bg-border' },
-      { label: 'ضعيفة', bar: 'bg-danger-600' },
-      { label: 'مقبولة', bar: 'bg-warning-600' },
-      { label: 'قوية', bar: 'bg-success-600' },
+      { label: t('auth.reset.strength.weak'), bar: 'bg-danger-600' },
+      { label: t('auth.reset.strength.fair'), bar: 'bg-warning-600' },
+      { label: t('auth.reset.strength.strong'), bar: 'bg-success-600' },
     ][passed.value],
 )
 
 const passwordError = computed(() =>
-  touched.value && !RULES[0].test(password.value) ? 'كلمة المرور 8 أحرف على الأقل' : undefined,
+  touched.value && !RULES[0].test(password.value) ? t('auth.password8') : undefined,
 )
 const confirmError = computed(() =>
-  touched.value && confirm.value !== password.value ? 'كلمتا المرور غير متطابقتين' : undefined,
+  touched.value && confirm.value !== password.value ? t('auth.reset.mismatch') : undefined,
 )
 
 async function submit() {
@@ -71,12 +73,12 @@ async function submit() {
   submitting.value = true
   try {
     await auth.resetPassword({ token, email, password: password.value })
-    toast.success('تم تعيين كلمة المرور. ادخل بها الآن.')
+    toast.success(t('auth.reset.saved'))
     await router.replace({ path: '/login', query: { email } })
   } catch (e) {
     // A 422 about the token is a dead link; one about the password is not.
     if (e?.status === 422 && !e?.body?.errors?.password) dead.value = true
-    else toast.error('تعذّر الحفظ. حاول مرة أخرى.')
+    else toast.error(t('auth.reset.failed'))
   } finally {
     submitting.value = false
   }
@@ -85,7 +87,10 @@ async function submit() {
 
 <template>
   <div class="bg-canvas flex min-h-screen flex-col px-4 py-6 sm:px-10">
-    <AppLogo compact />
+    <div class="flex items-center justify-between gap-2">
+      <AppLogo compact />
+      <LangSwitch />
+    </div>
 
     <main class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
       <div
@@ -100,16 +105,15 @@ async function submit() {
             <Link2Off class="h-5 w-5" aria-hidden="true" />
           </span>
           <h1 class="font-display text-fg mb-2 text-2xl font-bold" role="alert">
-            الرابط لم يعد صالحاً
+            {{ t('auth.reset.deadTitle') }}
           </h1>
           <p class="text-fg-muted mb-6 text-sm leading-relaxed">
-            ربما انتهت مدته، أو استُخدم من قبل، أو لم يُنسخ كاملاً. اطلب رابطاً جديداً ويصلك خلال
-            دقيقة.
+            {{ t('auth.reset.deadBody') }}
           </p>
           <RouterLink
             :to="{ path: '/forgot-password', query: email ? { email } : {} }"
             class="btn-brand flex w-full items-center justify-center rounded-[var(--radius-md)] py-3 text-sm font-bold"
-            >اطلب رابطاً جديداً</RouterLink
+            >{{ t('auth.reset.newLink') }}</RouterLink
           >
         </template>
 
@@ -121,9 +125,9 @@ async function submit() {
           >
             <LockKeyhole class="h-5 w-5" aria-hidden="true" />
           </span>
-          <h1 class="font-display text-fg mb-2 text-2xl font-bold">كلمة مرور جديدة</h1>
+          <h1 class="font-display text-fg mb-2 text-2xl font-bold">{{ t('auth.reset.title') }}</h1>
           <p class="text-fg-muted mb-6 text-sm">
-            للحساب
+            {{ t('auth.reset.forAccount') }}
             <span class="text-fg font-semibold" dir="ltr">{{ email }}</span>
           </p>
 
@@ -132,7 +136,7 @@ async function submit() {
               <div class="relative">
                 <BaseInput
                   v-model="password"
-                  label="كلمة المرور الجديدة"
+                  :label="t('auth.reset.newPassword')"
                   :type="show ? 'text' : 'password'"
                   :icon="Lock"
                   autocomplete="new-password"
@@ -143,7 +147,7 @@ async function submit() {
                 <button
                   type="button"
                   class="text-fg-subtle hover:text-fg absolute end-3 top-[2.15rem] p-1"
-                  :aria-label="show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+                  :aria-label="show ? t('auth.hidePassword') : t('auth.showPassword')"
                   @click="show = !show"
                 >
                   <EyeOff v-if="show" class="h-4 w-4" />
@@ -187,7 +191,7 @@ async function submit() {
 
             <BaseInput
               v-model="confirm"
-              label="أعد كتابتها"
+              :label="t('auth.reset.again')"
               :type="show ? 'text' : 'password'"
               :icon="Lock"
               autocomplete="new-password"
@@ -202,11 +206,11 @@ async function submit() {
               :disabled="submitting"
             >
               <Loader2 v-if="submitting" class="h-4 w-4 animate-spin" aria-hidden="true" />
-              احفظ كلمة المرور
+              {{ t('auth.reset.save') }}
             </button>
           </form>
           <p class="text-fg-subtle mt-4 text-xs leading-relaxed">
-            بعد الحفظ نُخرج حسابك من كل الأجهزة، فتدخل من جديد بكلمة المرور الجديدة.
+            {{ t('auth.reset.note') }}
           </p>
         </template>
       </div>
@@ -216,7 +220,7 @@ async function submit() {
         class="text-fg-muted hover:text-fg mt-6 flex items-center justify-center gap-1.5 text-sm font-semibold"
       >
         <ArrowRight class="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
-        العودة لتسجيل الدخول
+        {{ t('auth.backToLogin') }}
       </RouterLink>
     </main>
   </div>
