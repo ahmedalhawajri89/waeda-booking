@@ -221,7 +221,7 @@ const shareUrl = computed(
 
         <!-- what needs me, and what is next. On a phone it comes before the
              day, since it is what the morning has to act on. -->
-        <div class="order-first space-y-5 xl:order-none" data-today-side>
+        <div class="order-first min-w-0 space-y-5 xl:order-none" data-today-side>
           <section class="surface overflow-hidden" aria-labelledby="att-h">
             <header class="border-border flex items-center justify-between border-b px-4 py-3">
               <h2 id="att-h" class="text-fg flex items-center gap-2 text-sm font-bold">
